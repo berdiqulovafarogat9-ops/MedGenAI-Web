@@ -2,7 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const state = { mode:'pcr', scene:null, camera:null, renderer:null, raycaster:null, pointer:null, objects:{}, modelRoots:{}, labels:[], selected:null, running:false, runs:0, showLabels:true, history:[], bubbles:[] };
-  const API_BASE = window.MEDGEN_API_BASE || 'https://medgenai-web-1.onrender.com/api/v1';
+  const API_BASE = window.MEDGEN_API_BASE || '/api/v1';
   const DNA_DEFAULT = 'ATGCGTACGTAGCTAGCTAGGCTAACGTTAGCGATCGTACGATCG';
 
   const experiments = {
