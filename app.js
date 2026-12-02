@@ -6,7 +6,7 @@
 
 const API_BASE =
   window.MEDGEN_API_BASE ||
-  'https://medgenai-web-1.onrender.com/api/v1';
+  'https://medgenai-web.onrender.com/api/v1';
 
 const TOKEN_KEY = 'medgen_access_token';
 
@@ -38,16 +38,6 @@ const dynamicTranslations = {
   en: {
 
     loading: 'Loading...',
-    profileSaving: 'Saving...',
-    profileSave: 'Save',
-    profileRequired: 'Complete the required profile fields: name, email, country, region and date of birth.',
-    studentProfileRequired: 'Student profiles require university, faculty, major and group.',
-    invalidEmail: 'Enter a valid email address.',
-    birthYearInvalid: 'Birth year must be between 1900 and 2100.',
-    birthMonthInvalid: 'Birth month must be between 1 and 12.',
-    birthDayInvalid: 'Birth day must be between 1 and 31.',
-    profileSaved: 'Profile saved successfully.',
-    profileSaveTimeout: 'The server did not respond within 12 seconds. Check your connection and try again.',
     analyzing: 'Analyzing...',
     searching: 'Searching...',
     signingIn: 'Signing in...',
@@ -133,16 +123,6 @@ const dynamicTranslations = {
   uz: {
 
     loading: 'Yuklanmoqda...',
-    profileSaving: 'Saqlanmoqda...',
-    profileSave: 'Saqlash',
-    profileRequired: 'Profilni to‘liq to‘ldiring: ism, email, mamlakat, hudud va tug‘ilgan sana majburiy.',
-    studentProfileRequired: 'Talaba profili uchun universitet, fakultet, yo‘nalish va guruh majburiy.',
-    invalidEmail: 'Email manzilini to‘g‘ri kiriting.',
-    birthYearInvalid: 'Tug‘ilgan yil 1900–2100 oralig‘ida bo‘lishi kerak.',
-    birthMonthInvalid: 'Tug‘ilgan oy 1–12 oralig‘ida bo‘lishi kerak.',
-    birthDayInvalid: 'Tug‘ilgan kun 1–31 oralig‘ida bo‘lishi kerak.',
-    profileSaved: 'Profil muvaffaqiyatli saqlandi.',
-    profileSaveTimeout: 'Server 12 soniya ichida javob bermadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.',
     analyzing: 'Tahlil qilinmoqda...',
     searching: 'Qidirilmoqda...',
     signingIn: 'Tizimga kirilmoqda...',
@@ -292,16 +272,6 @@ const dynamicTranslations = {
   ru: {
 
     loading: 'Загрузка...',
-    profileSaving: 'Сохранение...',
-    profileSave: 'Сохранить',
-    profileRequired: 'Заполните обязательные поля: имя, email, страна, регион и дата рождения.',
-    studentProfileRequired: 'Для профиля студента обязательны университет, факультет, направление и группа.',
-    invalidEmail: 'Введите корректный адрес электронной почты.',
-    birthYearInvalid: 'Год рождения должен быть в диапазоне 1900–2100.',
-    birthMonthInvalid: 'Месяц рождения должен быть от 1 до 12.',
-    birthDayInvalid: 'День рождения должен быть от 1 до 31.',
-    profileSaved: 'Профиль успешно сохранён.',
-    profileSaveTimeout: 'Сервер не ответил за 12 секунд. Проверьте подключение и повторите попытку.',
     analyzing: 'Выполняется анализ...',
     searching: 'Поиск...',
     signingIn: 'Выполняется вход...',
@@ -1008,14 +978,6 @@ async function api(path, options = {}) {
   if (!response.ok) {
 
     const code = String(data?.detail || '');
-    if (response.status === 401 && requestToken && !['/auth/login','/auth/2fa/login','/auth/logout'].includes(path)) {
-      const revoked = /revoked|session/i.test(code);
-      if (revoked) {
-        const loginStatus = $('loginStatus');
-        if (loginStatus) loginStatus.textContent = 'Bu qurilmadagi sessiya boshqa qurilmadan tugatildi. Qayta kiring.';
-        void logout('Bu qurilmadagi sessiya boshqa qurilmadan tugatildi. Qayta kiring.');
-      }
-    }
     if (response.status === 403 && state.user) {
       if (code === 'LEGAL_CONSENT_REQUIRED') {
         state.user.consent_complete = false;
@@ -1082,13 +1044,7 @@ async function login() {
   }
 
   const submitButton = $('loginSubmitBtn');
-  const submitOriginalText = submitButton?.textContent || '';
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.classList.add('medgen-auth-loading');
-    submitButton.setAttribute('aria-busy', 'true');
-    submitButton.textContent = 'Tekshirilmoqda…';
-  }
+  if (submitButton) submitButton.disabled = true;
 
   if (status) {
     status.textContent = 'Kirish so‘rovi yuborilmoqda…';
@@ -1190,12 +1146,7 @@ async function login() {
         error.message;
     }
   } finally {
-    if (submitButton) {
-      submitButton.disabled = false;
-      submitButton.classList.remove('medgen-auth-loading');
-      submitButton.removeAttribute('aria-busy');
-      submitButton.textContent = submitOriginalText || t('signIn');
-    }
+    if (submitButton) submitButton.disabled = false;
   }
 }
 
@@ -1281,12 +1232,6 @@ async function openProfile() {
   modal.classList.remove('hidden');
   initProfileLocationSelectors();
   const card = modal.querySelector('.modal-card');
-  const profileTariffBtn = $('profileTariffBtn');
-  if (profileTariffBtn && profileTariffBtn.dataset.bound !== '1') {
-    profileTariffBtn.dataset.bound = '1';
-    profileTariffBtn.addEventListener('click', () => window.openTariffModal?.());
-  }
-  syncAcademicProfileVisibility();
   if (card && !card.querySelector('.profile-edit-icon')) {
     const edit = document.createElement('button');
     edit.type = 'button';
@@ -1367,16 +1312,38 @@ async function openProfile() {
       if(window.medgenLoadAcademyCatalogForProfile) await window.medgenLoadAcademyCatalogForProfile(academicProfile.country_code||'',academicProfile.university||'');
       if($('profileAcademicCountry'))$('profileAcademicCountry').value=academicProfile.country_code||$('profileAcademicCountry').value;
       if($('profileCountry') && !$('profileCountry').value) $('profileCountry').value=academicProfile.country_code || $('profileAcademicCountry')?.value || 'UZ';
-      // The canonical region selector is initialized from the saved profile above.
-      // Do not overwrite its OTHER/manual mapping with legacy academic-profile text.
+      if($('profileRegion'))$('profileRegion').value=academicProfile.region||p.region||'';
+      $('profileRegion')?.dispatchEvent(new Event('change'));
       if($('profileDistrict'))$('profileDistrict').value=academicProfile.district||p.district||'';
     }catch(_){}
 
     const regionManual = $('profileRegionManual');
+    const districtManual = $('profileDistrictManual');
     const regionSelect = $('profileRegion');
-    if (regionSelect) regionSelect.dispatchEvent(new Event('change'));
+    const districtSelect = $('profileDistrict');
+
+    // Assign handlers instead of stacking listeners every time the profile opens.
+    // An empty select value can happen while region options are still loading; do
+    // not erase the user's manually entered/saved value in that state.
+    if (regionSelect) regionSelect.onchange = () => {
+      if (regionSelect.value === 'OTHER') {
+        regionManual?.focus();
+      } else if (regionSelect.value && regionManual) {
+        regionManual.value = '';
+      }
+    };
+    if (districtSelect) districtSelect.onchange = () => {
+      if (districtSelect.value === 'OTHER') {
+        districtManual?.focus();
+      } else if (districtSelect.value && districtManual) {
+        districtManual.value = '';
+      }
+    };
     if (regionManual) regionManual.oninput = () => {
       if (regionManual.value && regionSelect) regionSelect.value = 'OTHER';
+    };
+    if (districtManual) districtManual.oninput = () => {
+      if (districtManual.value && districtSelect) districtSelect.value = 'OTHER';
     };
 
     const profileSaveButton = $('profileSave');
@@ -1407,7 +1374,6 @@ async function openProfile() {
       state.user.profile = p;
       state.user.profile_complete = isProfileComplete(p);
     }
-    syncAcademicProfileVisibility();
 
     if (status) status.textContent = '';
   } catch (e) {
@@ -1417,9 +1383,9 @@ async function openProfile() {
 
 function isProfileComplete(p) {
   if (!p) return false;
-  const role = profileAccountRoleKey(p);
+  let role = String(p.role || state.user?.role || state.user?.user_role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (!(String(p.full_name || '').trim() && String(p.email || '').trim() && String(p.country || '').trim() && String(p.region || '').trim() && String(p.city || '').trim() && String(p.district || '').trim() && Number.isInteger(Number(p.birth_year)) && Number(p.birth_year) >= 1900 && Number(p.birth_year) <= 2100 && Number.isInteger(Number(p.birth_month)) && Number(p.birth_month) >= 1 && Number(p.birth_month) <= 12 && Number.isInteger(Number(p.birth_day)) && Number(p.birth_day) >= 1 && Number(p.birth_day) <= 31)) return false;
-  if (role === 'student') {
+  if (['student', 'researcher', 'professor'].includes(role)) {
     const ap = p.academic_profile || {};
     return ['university', 'faculty', 'major', 'group'].every(key => String(ap[key] || '').trim());
   }
@@ -1481,15 +1447,11 @@ let profileAvatarRemoved = false;
 async function saveProfile() {
   const button = $('profileSave');
   const status = $('profileStatus');
-  // Bound the complete profile-save workflow so a stalled API cannot leave
-  // the modal or its save button in a permanent loading state.
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 12000);
 
   try {
     if (button) {
       button.disabled = true;
-      button.textContent = t('profileSaving');
+      button.textContent = 'Saqlanmoqda...';
     }
     if (status) status.textContent = '';
 
@@ -1508,10 +1470,8 @@ async function saveProfile() {
       phone: $('profilePhone')?.value?.trim() || '',
       organization: $('profileOrganization')?.value?.trim() || '',
       country: $('profileCountry')?.value?.trim() || '',
-      region: $('profileRegion')?.value === 'OTHER'
-        ? ($('profileRegionManual')?.value?.trim() || '')
-        : ($('profileRegion')?.value?.trim() || ''),
-      district: $('profileDistrict')?.value?.trim() || '',
+      region: $('profileRegionManual')?.value?.trim() || (($('profileRegion')?.value === 'OTHER') ? '' : ($('profileRegion')?.value?.trim() || '')),
+      district: $('profileDistrictManual')?.value?.trim() || (($('profileDistrict')?.value === 'OTHER') ? '' : ($('profileDistrict')?.value?.trim() || '')),
       city: $('profileCity')?.value?.trim() || '',
       location_label: $('profileLocationLabel')?.value?.trim() || '',
       location_lat: coordinateValue($('detectLocationBtn')?.dataset?.lat),
@@ -1521,45 +1481,47 @@ async function saveProfile() {
       birth_month: birthMonthRaw ? Number(birthMonthRaw) : null,
       birth_day: birthDayRaw ? Number(birthDayRaw) : null,
       research_interests: $('profileInterests')?.value?.trim() || '',
-      bio: String($('profileBio')?.value ?? '').trim(),
+      bio: $('profileBio')?.value?.trim() || '',
       avatar: savedAvatar
     };
 
-    const role = profileAccountRoleKey(state.user?.profile || {});
+    const role = typeof roleKey === 'function' ? roleKey() : String(state.user?.role || '').toLowerCase();
     if (!payload.full_name || !payload.email || !payload.country || !payload.region ||
-        payload.birth_year === null || payload.birth_month === null || payload.birth_day === null) {
-      throw new Error(t('profileRequired'));
+        !payload.district || !payload.city || payload.birth_year === null ||
+        payload.birth_month === null || payload.birth_day === null) {
+      throw new Error('Profilni to‘liq to‘ldiring: ism, email, mamlakat, viloyat, tuman, shahar va tug‘ilgan sana majburiy.');
     }
 
-    const isStudentProfile = role === 'student';
-    if (isStudentProfile && (!$('profileUniversity')?.value?.trim() || !$('profileFaculty')?.value?.trim() ||
-        !$('profileMajor')?.value?.trim() || !$('profileGroup')?.value?.trim())) {
-      throw new Error(t('studentProfileRequired'));
+    if (['student','researcher','professor'].includes(role)) {
+      if (!$('profileUniversity')?.value?.trim() || !$('profileFaculty')?.value?.trim() ||
+          !$('profileMajor')?.value?.trim() || !$('profileGroup')?.value?.trim() ||
+          !$('profileStudentId')?.value?.trim()) {
+        throw new Error('Ta’lim profili ham to‘liq bo‘lishi kerak: universitet, fakultet, yo‘nalish, guruh va talaba ID.');
+      }
     }
 
     if (!/^\S+@\S+\.\S+$/.test(payload.email)) {
-      throw new Error(t('invalidEmail'));
+      throw new Error('Email manzilini to‘g‘ri kiriting.');
     }
 
     if (payload.birth_year !== null &&
         (!Number.isInteger(payload.birth_year) || payload.birth_year < 1900 || payload.birth_year > 2100)) {
-      throw new Error(t('birthYearInvalid'));
+      throw new Error('Tug‘ilgan yil 1900–2100 oralig‘ida bo‘lishi kerak.');
     }
 
     if (payload.birth_month !== null &&
         (!Number.isInteger(payload.birth_month) || payload.birth_month < 1 || payload.birth_month > 12)) {
-      throw new Error(t('birthMonthInvalid'));
+      throw new Error('Tug‘ilgan oy 1–12 oralig‘ida bo‘lishi kerak.');
     }
 
     if (payload.birth_day !== null &&
         (!Number.isInteger(payload.birth_day) || payload.birth_day < 1 || payload.birth_day > 31)) {
-      throw new Error(t('birthDayInvalid'));
+      throw new Error('Tug‘ilgan kun 1–31 oralig‘ida bo‘lishi kerak.');
     }
 
     const data = await api('/profile', {
       method: 'PUT',
-      body: JSON.stringify(payload),
-      signal: controller.signal
+      body: JSON.stringify(payload)
     });
 
     // The core profile is saved above. Keep optional account/academy updates
@@ -1575,14 +1537,13 @@ async function saveProfile() {
           username: $('profileUsername')?.value?.trim() || undefined,
           phone: payload.phone,
           email: payload.email
-        }),
-        signal: controller.signal
+        })
       });
     } catch (e) {
       saveWarnings.push('Telefon/akkaunt ma’lumotlari serverga to‘liq yozilmadi: ' + e.message);
     }
 
-    if (isStudentProfile) try {
+    try {
       savedAcademicProfile = await api('/academy/profile', {
         method: 'PUT',
         body: JSON.stringify({
@@ -1603,8 +1564,7 @@ async function saveProfile() {
           student_id: $('profileStudentId')?.value?.trim() || '',
           study_language: $('profileStudyLanguage')?.value || 'uz',
           academic_degree: $('profileAcademicDegree')?.value?.trim() || 'MD/MBBS'
-        }),
-        signal: controller.signal
+        })
       });
     } catch (e) {
       saveWarnings.push('Ta’lim profili alohida saqlanmadi: ' + e.message);
@@ -1627,7 +1587,7 @@ async function saveProfile() {
     document.querySelectorAll('#profileModal input, #profileModal textarea, #profileModal select').forEach(el => el.disabled = true);
     if (status) status.textContent = saveWarnings.length
       ? '⚠️ Asosiy profil saqlandi. ' + saveWarnings.join(' ')
-      : '✅ ' + t('profileSaved');
+      : '✅ Profil muvaffaqiyatli saqlandi.';
     if (button) {
       button.style.display = 'none';
       button.disabled = false;
@@ -1637,19 +1597,12 @@ async function saveProfile() {
       if (status) status.textContent = '';
     }, 500);
   } catch (e) {
-    const message = e?.name === 'AbortError'
-      ? t('profileSaveTimeout')
-      : (e?.message || 'Noma’lum xatolik');
-    if (status) status.textContent = '❌ ' + message;
+    if (status) status.textContent = '❌ ' + e.message;
   } finally {
-    clearTimeout(timeoutId);
-    // Always release the save control, including validation, network and server errors.
-    if (button) {
-      let saveLabel = 'Saqlash';
-      try { saveLabel = t('profileSave') || saveLabel; } catch (_) {}
+    if (button && !state.user?.profile_complete) {
       button.disabled = false;
-      button.textContent = saveLabel;
-      if (state.profileEditMode) button.style.display = '';
+      button.textContent = 'Saqlash';
+      button.style.display = '';
     }
   }
 }
@@ -1842,7 +1795,7 @@ async function loadAdminDetails(kind) {
           '<strong>' + escapeHtml(item.university) + ' — ' + escapeHtml(item.major) + '</strong>' +
           '<div>Fakultet: ' + escapeHtml(item.faculty || '—') + ' | Kurs: ' + item.year + ' | Semestr: ' + item.semester + '</div>' +
           '<div>Fanlar: ' + (item.subjects || []).length + ' | Holat: ' + escapeHtml(item.status) + '</div>' +
-          '<details><summary>Mavzularni ko‘rish</summary>' + (Array.isArray(item.subjects) && item.subjects.length ? '<table class="admin-data-table"><thead><tr><th>Fan</th><th>Mavzular</th></tr></thead><tbody>' + item.subjects.map(subject => '<tr><td>' + escapeHtml(subject.subject || subject.name || '—') + '</td><td>' + escapeHtml(Array.isArray(subject.topics) ? subject.topics.join(', ') : (subject.topics || '—')) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Mavzular kiritilmagan.</p>') + '</details>' +
+          '<details><summary>Mavzularni ko‘rish</summary><pre style="white-space:pre-wrap">' + escapeHtml(JSON.stringify(item.subjects || [], null, 2)) + '</pre></details>' +
           (item.status === 'pending_review' ? '<button data-syllabus-action="publish" data-syllabus-id="' + escapeHtml(item.id) + '">Nashr qilish</button> <button data-syllabus-action="reject" data-syllabus-id="' + escapeHtml(item.id) + '">Rad etish</button>' : '') +
           '</article>'
         ).join('') : 'Hozircha fan dasturlari kiritilmagan.';
@@ -1975,63 +1928,6 @@ async function loadAdminDetails(kind) {
       [];
 
     const items = Array.isArray(raw) ? raw : [raw];
-
-    // High-use admin directories get purpose-built, readable tables rather
-    // than dumping nested PostgreSQL/profile JSON into every column.
-    if (kind === 'users' || kind === 'experiments') {
-      const searchId = 'adminSearch_' + kind;
-      const tableId = 'adminTable_' + kind;
-      const renderCleanTable = (query = '') => {
-        const q = query.trim().toLocaleLowerCase();
-        const filtered = items.filter(item => {
-          const p = item?.profile || {};
-          const haystack = kind === 'users'
-            ? [p.full_name, p.email, item.username, item.role].join(' ')
-            : [item.name, item.user, item.owner, item.workflow_type, item.target, item.status].join(' ');
-          return !q || haystack.toLocaleLowerCase().includes(q);
-        });
-        if (!filtered.length) {
-          const node = $(tableId);
-          if (node) node.innerHTML = '<p class="muted">Mos yozuv topilmadi.</p>';
-          return;
-        }
-        const columns = kind === 'users'
-          ? ['F.I.Sh', 'Email', 'Rol', 'Sana', 'Holat']
-          : ['Tajriba', 'Foydalanuvchi', 'Tur / Nishon', 'Sana', 'Holat'];
-        const cell = (value) => '<td>' + escapeHtml(value == null || value === '' ? '—' : String(value)) + '</td>';
-        const rows = filtered.map(item => {
-          if (kind === 'users') {
-            const profile = item.profile || {};
-            const dateValue = profile.created_at || profile.updated_at || item.consent?.created_at || '';
-            const date = dateValue ? new Date(dateValue).toLocaleString() : '—';
-            const status = Number(item.active_tokens || 0) > 0 ? 'Faol' : 'Faol emas';
-            return '<tr>' + cell(profile.full_name || item.username) + cell(profile.email || '') +
-              cell(item.role || (item.roles || []).join(', ')) + cell(date) + cell(status) + '</tr>';
-          }
-          const dateValue = item.created_at || item.updated_at || '';
-          const date = dateValue ? new Date(dateValue).toLocaleString() : '—';
-          return '<tr>' + cell(item.name || item.id) + cell(item.user || item.owner || '') +
-            cell([item.workflow_type, item.target].filter(Boolean).join(' / ')) +
-            cell(date) + cell(item.status || '') + '</tr>';
-        }).join('');
-        const node = $(tableId);
-        if (node) node.innerHTML =
-          '<div class="status">Jami: ' + filtered.length + '</div>' +
-          '<div style="overflow:auto;max-height:560px;border:1px solid rgba(255,255,255,.14);border-radius:10px">' +
-          '<table class="admin-table" style="width:100%;min-width:680px;border-collapse:collapse"><thead><tr>' +
-          columns.map(title => '<th style="text-align:left;padding:10px">' + title + '</th>').join('') +
-          '</tr></thead><tbody>' + rows + '</tbody></table></div>';
-      };
-      out.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
-        '<h3 style="margin:0">' + escapeHtml(titles[kind] || 'Details') + '</h3>' +
-        '<input id="' + searchId + '" type="search" placeholder="Qidirish..." style="min-width:220px;padding:10px;border-radius:8px">' +
-        '</div><div id="' + tableId + '" style="margin-top:12px"></div>';
-      $(searchId)?.addEventListener('input', event => renderCleanTable(event.target.value));
-      renderCleanTable();
-      return;
-    }
-
     const stateKey = 'adminDetail_' + kind;
 
     window[stateKey] = items;
@@ -2202,7 +2098,7 @@ function showDashboard() {
    LOGOUT
 ========================================================= */
 
-async function logout(reason = '') {
+async function logout() {
   const previousToken = state.token;
   // Leave immediately even when a sleeping/offline server cannot revoke yet.
   state.token = '';
@@ -2258,7 +2154,7 @@ async function logout(reason = '') {
     $('loginStatus');
 
   if (status) {
-    status.textContent = reason;
+    status.textContent = '';
   }
   if (previousToken) {
     const controller = new AbortController();
@@ -2380,10 +2276,6 @@ function openModule(moduleName) {
   if (!enforceProfileCompletion() && !(moduleName === 'Medical Academy' && state.user?.consent_complete === true)) return;
 
   window.__MEDGEN_OPENED_MODULE = moduleName;
-  if (moduleName === 'Biotechnology 3D Lab') {
-    window.location.assign('/biotechnology-lab.html');
-    return;
-  }
   $('roleDashboard')?.classList.add('hidden');
   $('userDirectoryDashboard')?.classList.add('hidden');
   $('securityCenter')?.classList.add('hidden');
@@ -3107,31 +2999,20 @@ async function loadPDB() {
 
   try {
 
-    const normalizedId = pdbId.toUpperCase();
-    if (!/^[0-9A-Z]{4}$/.test(normalizedId)) {
-      throw new Error('PDB ID 4 ta harf yoki raqamdan iborat bo‘lishi kerak (masalan: 1CRN).');
-    }
-    // Use the implemented analysis endpoint; the former GET path did not exist.
-    const data = await api('/pdb/structures/analyze', {
-      method: 'POST',
-      body: JSON.stringify({ pdb_id: normalizedId })
-    });
+    const data =
+      await api(
+        `/pdb/structures/${encodeURIComponent(pdbId)}`
+      );
 
-    const viewerData = await api('/pdb/structures/' + normalizedId + '/viewer');
-    const viewerHost = $('pdbViewer');
-    if (!viewerHost) throw new Error('Ichki 3D ko‘ruvchi konteyneri topilmadi.');
-    viewerHost.innerHTML = '';
-    if (!window.$3Dmol || typeof window.$3Dmol.createViewer !== 'function') {
-      throw new Error('3Dmol.js kutubxonasi yuklanmagan.');
+    renderResult(
+      result,
+      data
+    );
+
+    if (status) {
+      status.textContent =
+        t('loaded');
     }
-    const viewer = window.$3Dmol.createViewer(viewerHost, { backgroundColor: '#07111f' });
-    viewer.addModel(viewerData.pdb, 'pdb');
-    viewer.setStyle({}, { cartoon: { color: 'spectrum' }, stick: { radius: 0.12, colorscheme: 'Jmol' } });
-    viewer.zoomTo();
-    viewer.render();
-    viewerHost.dataset.pdbId = normalizedId;
-    renderResult(result, { status: data.status, pdb_id: normalizedId, title: data.title, models: data.models, chains: data.chains, residues: data.residues, atoms: data.atoms });
-    if (status) status.textContent = t('loaded');
 
   } catch (error) {
 
@@ -3287,168 +3168,45 @@ async function createDiscoverySession() {
    MOLECULAR DOCKING
 ========================================================= */
 
-async function renderDockingPose(data) {
-  const host = $('dockingPoseViewer') || document.getElementById('docking-3d-viewport') ||
-    document.querySelector('.docking-viewer-container');
-  const notice = $('dockingPoseStatus');
-  if (!host) return;
-
-  // Hidden tabs/panels can make WebGL initialize with a 0×0 drawing surface.
-  host.style.width = '100%';
-  host.style.height = '420px';
-  host.style.minHeight = '320px';
-  host.style.position = 'relative';
-  host.style.display = 'block';
-  host.style.visibility = 'visible';
-  host.style.background = '#070b12';
-  host.replaceChildren();
-
-  try {
-    if (!window.$3Dmol) {
-      throw new Error('3Dmol.js kutubxonasi yuklanmagan. Sahifani yangilang va qayta urinib ko‘ring.');
-    }
-
-    let receptorPdb = typeof data?.receptor_pdb === 'string' ? data.receptor_pdb.trim() : '';
-    const ligandPdb = typeof data?.best_pose_pdb === 'string' ? data.best_pose_pdb.trim() : '';
-    if (!receptorPdb) {
-      if (notice) notice.textContent = '1HSG oqsil strukturasi RCSB PDB dan yuklanmoqda...';
-      const response = await fetch('https://files.rcsb.org/download/1HSG.pdb');
-      if (!response.ok) throw new Error('RCSB 1HSG PDB faylini yuklab bo‘lmadi (HTTP ' + response.status + ').');
-      receptorPdb = (await response.text()).trim();
-    }
-    if (!receptorPdb || !/^HEADER|^ATOM|^TITLE/m.test(receptorPdb)) {
-      throw new Error('Retseptor PDB matni bo‘sh yoki noto‘g‘ri formatda.');
-    }
-    if (!ligandPdb) {
-      throw new Error('Server ligandning PDB formatidagi pozasini yubormadi. PDBQT ni bevosita PDB deb o‘qish mumkin emas.');
-    }
-
-    // Wait until layout has applied the explicit dimensions before creating WebGL.
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    if (host.clientWidth < 10 || host.clientHeight < 10) {
-      throw new Error('3D oynaning o‘lchami aniqlanmadi. Docking bo‘limini ochib qayta urinib ko‘ring.');
-    }
-
-    if (window.medgenDockingViewer?.clear) window.medgenDockingViewer.clear();
-    const viewer = window.$3Dmol.createViewer(host, {
-      backgroundColor: '#070b12',
-      antialias: true
-    });
-    const receptor = viewer.addModel(receptorPdb, 'pdb');
-    receptor.setStyle({}, { cartoon: { color: '#94a3b8', opacity: 0.88 } });
-
-    // Backend supplies best_pose_pdb converted from Vina PDBQT. 3Dmol gets PDB here.
-    const ligand = viewer.addModel(ligandPdb, 'pdb');
-    ligand.setStyle({}, {
-      stick: { radius: 0.24, colorscheme: 'greenCarbon' },
-      sphere: { scale: 0.22, colorscheme: 'Jmol' }
-    });
-
-    viewer.zoomTo();
-    viewer.resize();
-    viewer.render();
-    window.medgenDockingViewer = viewer;
-
-    if (window.medgenDockingResizeObserver) {
-      window.medgenDockingResizeObserver.disconnect();
-    }
-    if (window.ResizeObserver) {
-      window.medgenDockingResizeObserver = new ResizeObserver(() => {
-        if (host.clientWidth > 0 && host.clientHeight > 0) {
-          viewer.resize();
-          viewer.render();
-        }
-      });
-      window.medgenDockingResizeObserver.observe(host);
-    }
-    if (!window.medgenDockingResizeHandler) {
-      window.medgenDockingResizeHandler = () => {
-        const activeViewer = window.medgenDockingViewer;
-        if (activeViewer && host.clientWidth > 0 && host.clientHeight > 0) {
-          activeViewer.resize();
-          activeViewer.render();
-        }
-      };
-      window.addEventListener('resize', window.medgenDockingResizeHandler, { passive: true });
-    }
-    if (notice) notice.textContent = '1HSG oqsil tasmasi va ligandning eng yaxshi docking pozasi ko‘rsatildi. Oynani sensor orqali aylantiring va yaqinlashtiring.';
-  } catch (error) {
-    console.error('MedGen docking 3D viewer error:', error);
-    if (notice) notice.textContent = '3D ko‘rinish xatosi: ' + (error?.message || 'noma’lum xato');
-  }
-}
-
 async function runDocking() {
   const input = $('dockingInput')?.value?.trim() || '';
   const status = $('dockingStatus');
   const result = $('dockingResult');
-  const button = $('dockingRun');
-  if (!input) { if (status) status.textContent = '1HSG | ligand SMILES kiriting.'; return; }
-  const splitAt = input.indexOf('|');
-  if (splitAt < 0) { if (status) status.textContent = 'Format: 1HSG | CCO'; return; }
-  const target_pdb = input.slice(0, splitAt).trim().toUpperCase();
-  const smiles = input.slice(splitAt + 1).trim();
-  if (target_pdb !== '1HSG') {
-    if (status) status.textContent = 'Hozir avtomatik docking uchun faqat 1HSG (HIV-1 proteaza) validatsiya qilingan.';
-    return;
-  }
-  if (!smiles) { if (status) status.textContent = 'Ligand SMILES kiriting.'; return; }
-  if (result) result.textContent = '';
-  if (button) button.disabled = true;
-  if (status) status.textContent = 'Ligand tekshirilmoqda va docking vazifasi navbatga qo‘yilmoqda...';
-  try {
-    const created = await api('/hiv-lab/docking/jobs', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: 'MedGen candidate',
-        smiles,
-        target_pdb,
-        exhaustiveness: 8,
-        n_poses: 5
-      })
-    });
-    const jobId = created?.job_id;
-    if (!jobId) throw new Error('Server docking job ID qaytarmadi.');
-    if (status) status.textContent = 'Vazifa navbatda. ID: ' + jobId;
-    const deadline = Date.now() + 15 * 60 * 1000;
-    while (Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 1800));
-      const job = await api('/hiv-lab/docking/jobs/' + encodeURIComponent(jobId));
-      if (job.status === 'queued') {
-        if (status) status.textContent = 'Docking navbatda...';
-        continue;
-      }
-      if (job.status === 'running') {
-        if (status) status.textContent = 'RDKit + Meeko + AutoDock Vina hisoblamoqda...';
-        continue;
-      }
-      if (job.status === 'failed') throw new Error(job.error || 'Docking bajarilmadi.');
-      if (job.status === 'completed') {
-        const data = job.result || {};
-        const summary = [
-          'AutoDock Vina — ' + (data.target_pdb || target_pdb),
-          'Eng yaxshi docking score (ΔG): ' + Number(data.affinity_kcal_mol).toFixed(3) + ' kcal/mol',
-          'Geometriya bilan tekshirilgan vodorod bog‘lari: ' + (data.hydrogen_bond_count ?? 0),
-          ...(data.hydrogen_bonds || []).map((bond, index) => `${index + 1}. ${bond.donor} → ${bond.acceptor} (${bond.donor_acceptor_distance_angstrom} Å; ${bond.donor_hydrogen_acceptor_angle_degrees}°)`),
-          'Taxminiy polar kontaktlar: ' + (data.polar_contacts_estimate ?? 'hisoblanmadi'),
-          'Lipinski buzilishlari: ' + (data.lipinski?.violations ?? '—'),
-          '',
-          'Ilmiy izoh: polar kontaktlar haqiqiy vodorod bog‘lari sifatida tasdiqlanmagan.',
-          data.warning || ''
-        ].join('\n');
-        if (result) result.textContent = summary;
-        renderDockingPose(data);
-        if (status) status.textContent = 'Docking yakunlandi. Natija hisobiy; eksperimental tasdiq emas.';
-        return;
-      }
+  if (!input) { if(status) status.textContent='Target | ligand SMILES kiriting.'; return; }
+  const parts=input.split('|').map(x=>x.trim());
+  const target=parts[0]||'';
+  const ligand_smiles=parts[1]||'';
+  if(!target||!ligand_smiles){if(status)status.textContent='Format: Target | ligand SMILES';return;}
+  const receptor_pdbqt=$('dockingReceptor')?.value?.trim();
+  const ligand_pdbqt=$('dockingLigand')?.value?.trim();
+  if(!receptor_pdbqt||!ligand_pdbqt){if(status)status.textContent='Docking uchun prepared receptor va ligand PDBQT kerak.';return;}
+  const parameters = {};
+  for (const [key,id,min,max,integer] of [
+    ['center_x','dockingCenterX',-Infinity,Infinity,false], ['center_y','dockingCenterY',-Infinity,Infinity,false], ['center_z','dockingCenterZ',-Infinity,Infinity,false],
+    ['size_x','dockingSizeX',0.1,100,false], ['size_y','dockingSizeY',0.1,100,false], ['size_z','dockingSizeZ',0.1,100,false],
+    ['exhaustiveness','dockingExhaustiveness',1,64,true], ['n_poses','dockingPoses',1,20,true]
+  ]) {
+    const field = $(id), raw = field?.value?.trim(), value = Number(raw);
+    if (!raw || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+      if(status)status.textContent='Docking parametrini to‘g‘ri kiriting: '+key;
+      field?.focus(); return;
     }
-    throw new Error('Docking 15 daqiqada yakunlanmadi. Job ID: ' + jobId);
-  } catch (error) {
-    if (status) status.textContent = error.message;
-  } finally {
-    if (button) button.disabled = false;
+    parameters[key] = value;
   }
+  if(result)result.textContent='';
+  const button=$('dockingRun'); if(button)button.disabled=true;
+  if(status)status.textContent='AutoDock Vina ishga tushmoqda...';
+  try{
+    const data=await api('/docking/run',{method:'POST',body:JSON.stringify({
+      target,ligand_smiles,receptor_pdbqt,ligand_pdbqt,
+      ...parameters
+    })});
+    renderResult(result,data);
+    if(status)status.textContent='Docking completed.';
+  }catch(error){if(status)status.textContent=error.message;}
+  finally{if(button)button.disabled=false;}
 }
+
 
 /* =========================================================
    JOB STATUS
@@ -3687,23 +3445,15 @@ async function createJob() {
   const status = $('jobCreateStatus');
   const result = $('jobCreateResult');
   let input = {};
-  const raw = $('jobInput')?.value?.trim() || '';
+  const raw = $('jobInput')?.value?.trim() || '{}';
   try {
-    if (jobType === 'MOLECULAR' && raw && !raw.startsWith('{')) {
-      // Accept plain SMILES (e.g. CCO) and wrap it for the API.
-      input = { smiles: raw };
-    } else {
-      input = raw ? JSON.parse(raw) : {};
-    }
+    input = JSON.parse(raw);
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
-      throw new Error('Parametrlar JSON obyekt bo‘lishi kerak.');
-    }
-    if (jobType === 'MOLECULAR' && !String(input.smiles || input.ligand_smiles || '').trim()) {
-      throw new Error('SMILES kiriting (masalan: CCO).');
+      throw new Error('Input JSON obyekt bo‘lishi kerak.');
     }
   } catch (error) {
     if (state.token !== requestToken) return;
-    if (status) status.textContent = 'Kiritilgan ma’lumot noto‘g‘ri: ' + error.message;
+    if (status) status.textContent = 'Input JSON noto‘g‘ri: ' + error.message;
     return;
   }
   if (button) button.disabled = true;
@@ -3901,7 +3651,6 @@ function bindLanguageSelectors() {
           }
 
           /* Refresh dynamic statuses, module titles, and the unified final shell. */
-          initProfileLocationSelectors();
           refreshDynamicUI();
           if (typeof window.medgenFinalRefreshLanguage === 'function') {
             window.medgenFinalRefreshLanguage();
@@ -3923,10 +3672,6 @@ function refreshDynamicUI() {
 
   if ($('adminDashboard')) {
     loadAdminDashboard();
-  }
-
-  if ($('securityCenter') && !$('securityCenter').classList.contains('hidden')) {
-    loadSecurityCenter();
   }
 
   const researchResult = $('researchResult');
@@ -4339,43 +4084,20 @@ function renderStudentOsce(){
 const MEDGEN_ROLES = {
   student:{title:'Talaba',icon:'🎓',desc:'Medical Academy: tibbiy fanlar, klinik simulyatsiyalar va virtual laboratoriya.',modules:['Medical Academy','Virtual Laboratory']},
   doctor:{title:'Shifokor',icon:'👨‍⚕️',desc:'Clinical Workspace: klinik case, diagnostika, differensial tashxis, medical knowledge va simulation.',modules:['Clinical Reference','Clinical Simulation','Research Assistant','Reports & History']},
-  researcher:{title:'Olim / Researcher',icon:'🔬',desc:'Research Workspace: ilmiy izlanish, bioinformatics, molecular analysis, target va docking.',modules:['Research Assistant','Bioinformatics','Drug Discovery','PDB & Structure','Molecular Analysis','Virtual Laboratory','Biotechnology 3D Lab','Reports & History']},
-  professor:{title:'Professor',icon:'👨‍🏫',desc:'Teaching Workspace: kurslar, student progress, cases, OSCE va research.',modules:['Medical Academy','Research Assistant','Biotechnology 3D Lab','Reports & History']},
-  lab:{title:'Laborant',icon:'🧪',desc:'Laboratory Workspace: protokollar, virtual experiments, molecular analysis va natijalar.',modules:['Virtual Laboratory','Biotechnology 3D Lab','Molecular Analysis','Reports & History']},
-  biotech:{title:'Biotexnolog',icon:'🧬',desc:'Biotechnology Workspace: molecular biology, bioinformatics, structures va virtual lab.',modules:['Bioinformatics','Molecular Analysis','PDB & Structure','Virtual Laboratory','Biotechnology 3D Lab']},
-  pharma:{title:'Pharma / Drug Discovery',icon:'💊',desc:'Drug Discovery Workspace: target, structure, screening, docking va discovery reports.',modules:['Drug Discovery','PDB & Structure','Molecular Analysis','Biotechnology 3D Lab','Reports & History']},
-  bioinformatician:{title:'Bioinformatician',icon:'🧑‍💻',desc:'Bioinformatics Workspace: sequence, genomics, omics pipelines va analysis.',modules:['Bioinformatics','Research Assistant','Biotechnology 3D Lab','Reports & History']},
+  researcher:{title:'Olim / Researcher',icon:'🔬',desc:'Research Workspace: ilmiy izlanish, literature, bioinformatics, knowledge graph va virtual laboratory.',modules:['Research Assistant','Bioinformatics','Virtual Laboratory','Reports & History']},
+  professor:{title:'Professor',icon:'👨‍🏫',desc:'Teaching Workspace: kurslar, student progress, cases, OSCE va research.',modules:['Medical Academy','Research Assistant','Reports & History']},
+  lab:{title:'Laborant',icon:'🧪',desc:'Laboratory Workspace: protokollar, virtual experiments, molecular analysis va natijalar.',modules:['Virtual Laboratory','Molecular Analysis','Reports & History']},
+  biotech:{title:'Biotexnolog',icon:'🧬',desc:'Biotechnology Workspace: molecular biology, bioinformatics, structures va virtual lab.',modules:['Bioinformatics','Molecular Analysis','PDB & Structure','Virtual Laboratory']},
+  pharma:{title:'Pharma / Drug Discovery',icon:'💊',desc:'Drug Discovery Workspace: target, structure, screening, docking va discovery reports.',modules:['Drug Discovery','PDB & Structure','Molecular Analysis','Reports & History']},
+  bioinformatician:{title:'Bioinformatician',icon:'🧑‍💻',desc:'Bioinformatics Workspace: sequence, genomics, omics pipelines va analysis.',modules:['Bioinformatics','Research Assistant','Reports & History']},
   hospital:{title:'Klinika / Hospital',icon:'🏥',desc:'Clinical Training Workspace: simulation, staff education, cases va analytics.',modules:['Medical Academy','Reports & History']},
-  company:{title:'Biotech / Pharma Company',icon:'🏢',desc:'Enterprise Workspace: projects, research, drug discovery, reports va organization tools.',modules:['Drug Discovery','Research Assistant','Virtual Laboratory','Biotechnology 3D Lab','Global Platform','Reports & History']},
-  admin:{title:'Founder / CEO / Super Admin',icon:'👑',desc:'Global Platform: barcha modullar, organizations, users, projects, analytics va audit.',modules:['Global Platform','Medical Academy','Bioinformatics','Molecular Analysis','PDB & Structure','Drug Discovery','Scientific Jobs','Research Assistant','Virtual Laboratory','Biotechnology 3D Lab','Reports & History']}
+  company:{title:'Biotech / Pharma Company',icon:'🏢',desc:'Enterprise Workspace: projects, research, drug discovery, reports va organization tools.',modules:['Drug Discovery','Research Assistant','Virtual Laboratory','Global Platform','Reports & History']},
+  admin:{title:'Founder / CEO / Super Admin',icon:'👑',desc:'Global Platform: barcha modullar, organizations, users, projects, analytics va audit.',modules:['Global Platform','Medical Academy','Bioinformatics','Molecular Analysis','PDB & Structure','Drug Discovery','Scientific Jobs','Research Assistant','Virtual Laboratory','Reports & History']}
 };
 function getLocalRole(){
   const u=state.user?.username||'';
   try{return JSON.parse(localStorage.getItem('medgen_role_'+u)||'null');}catch(_){return null;}
 }
-function profileAccountRoleKey(profile = state.user?.profile || {}){
-  const normalize = value => String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  const authRole = normalize(state.user?.role || state.user?.user_role || state.user?.type);
-  const profileRole = normalize(profile?.role || state.user?.metadata?.role);
-  const localRole = normalize(getLocalRole()?.key);
-  const aliases = {super_admin:'admin',superadmin:'admin',founder:'admin',ceo:'admin',owner:'admin'};
-  if (aliases[authRole] || authRole === 'admin') return 'admin';
-  if (MEDGEN_ROLES[authRole] && authRole !== 'student') return authRole;
-  if (profileRole && profileRole !== 'student') return aliases[profileRole] || profileRole;
-  if (MEDGEN_ROLES[localRole] && localRole !== 'student' && localRole !== 'admin') return localRole;
-  if (profileRole === 'student' || authRole === 'student' || localRole === 'student') return 'student';
-  return 'student';
-}
-function syncAcademicProfileVisibility(roleOverride){
-  const section = $('academicProfileSection');
-  if (!section) return;
-  const selectedRole = String(roleOverride || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  const visible = (selectedRole || profileAccountRoleKey()) === 'student';
-  section.hidden = !visible;
-  section.style.display = visible ? '' : 'none';
-  section.setAttribute('aria-hidden', visible ? 'false' : 'true');
-}
-
 function roleKey(){
   const raw=String(
     state.user?.role ||
@@ -4412,7 +4134,6 @@ function roleKey(){
 }
 function applyRoleDashboard(){
   const key=roleKey(), role=MEDGEN_ROLES[key]||MEDGEN_ROLES.student;
-  syncAcademicProfileVisibility();
   const title=$('roleDashboardTitle'), desc=$('roleDashboardDesc'), badge=$('roleDashboardBadge');
   if(title) title.textContent=role.icon+' '+role.title;
   if(desc) desc.textContent=role.desc;
@@ -4434,26 +4155,10 @@ function applyRoleDashboard(){
 }
 function bindRoleRegistration(){
   const grid=$('registerRoleGrid'), hidden=$('registerRole'), status=$('registerRoleStatus');
-  if (!window.__medgenRoleStatusI18nBound) {
-    window.__medgenRoleStatusI18nBound = true;
-    window.addEventListener('medgen:language-changed', () => {
-      const selected = hidden?.value;
-      if (!selected || !status) return;
-      const prefix = window.medgenTranslateKey?.('selected_role') || 'Selected role:';
-      const label = window.medgenRoleLabel?.(selected) || selected;
-      status.textContent = prefix + ' ' + label;
-    });
-  }
   grid?.querySelectorAll('.role-choice').forEach(btn=>btn.addEventListener('click',()=>{
     grid.querySelectorAll('.role-choice').forEach(x=>x.classList.remove('selected'));
     btn.classList.add('selected'); if(hidden) hidden.value=btn.dataset.role;
-    syncAcademicProfileVisibility(btn.dataset.role);
-    if(status) {
-      const roleKey = btn.dataset.role;
-      const prefix = window.medgenTranslateKey?.('selected_role') || 'Selected role:';
-      const label = window.medgenRoleLabel?.(roleKey) || roleKey;
-      status.textContent = prefix + ' ' + label;
-    }
+    if(status) status.textContent='Tanlandi: '+(MEDGEN_ROLES[btn.dataset.role]?.title||btn.dataset.role);
   }));
 }
 
@@ -4473,15 +4178,6 @@ async function registerAccount() {
 
   if (!selectedRole) { if (status) status.textContent = 'Avval asosiy professional rolingizni tanlang.'; return; }
 
-  if (phone) {
-    const phoneBody = phone.startsWith('+') ? phone.slice(1) : phone;
-    const phoneDigits = (phone.match(/[0-9]/g) || []).length;
-    if (!/^[0-9 ().-]+$/.test(phoneBody) || phoneDigits < 7 || phoneDigits > 15) {
-      if (status) status.textContent = 'Telefon raqamini xalqaro formatda kiriting (masalan, +1 202 555 0123).';
-      return;
-    }
-  }
-
   if (password !== password2) {
     if (status) status.textContent = 'Parollar bir xil emas.';
     return;
@@ -4491,7 +4187,7 @@ async function registerAccount() {
     await api('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        username, password, full_name, email, phone: phone || '',
+        username, password, full_name, email, phone,
         role: selectedRole,
         education_mode: 'GLOBAL',
         academic_year: 1
@@ -5107,9 +4803,6 @@ if (document.readyState === "loading") {
       <div class="student-hero">
         <div>
           <p class="eyebrow">PHASE 1 • MEDICAL ACADEMY</p>
-          <div style="margin:15px 0;">
-            <button type="button" id="btn-open-skeleton" onclick="window.openMedGenSkeleton()" style="background:#10b981;color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:bold;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 4px 15px rgba(16,185,129,.35);font-size:15px">💀 3D Inson Skeleti</button>
-          </div>
           <h2>To‘liq akademik profil va o‘quv tizimi</h2>
           <p class="muted">Har bir fan: <b>Nazariya → Mashq → Quiz → Case → Imtihon</b>. Kurs o‘tishi 3 ta savol bilan belgilanmaydi.</p>
         </div>
@@ -5433,7 +5126,7 @@ if (document.readyState === "loading") {
         <h3>Universitet va ta’lim ma’lumotlari</h3>
         <div class="academic-grid">
           <label>Ta’lim tizimi<select id="profileEducationMode"><option value="GLOBAL">Global / International</option><option value="COUNTRY">Mening mamlakatim</option></select></label>
-          <label>ISO mamlakat kodi<input id="profileAcademicCountry" type="text" inputmode="latin" autocomplete="country" maxlength="2" placeholder="UZ" list="profileAcademicCountryOptions" oninput="this.value=this.value.toUpperCase()"><datalist id="profileAcademicCountryOptions"></datalist></label>
+          <label>Mamlakat<select id="profileAcademicCountry"></select></label>
           <label>Universitet<input id="profileUniversity" list="profileUniversityList" placeholder="Universitetni tanlang yoki yozing"><datalist id="profileUniversityList"></datalist></label>
           <label>Fakultet<input id="profileFaculty" placeholder="Fakultet"></label>
           <label>Yo‘nalish<input id="profileMajor" placeholder="Davolash ishi / Medicine"></label>
@@ -5449,7 +5142,6 @@ if (document.readyState === "loading") {
       sec.querySelectorAll('input,select').forEach(el=>el.addEventListener('change',()=>{
         if(el.id==='profileEducationMode') document.getElementById('profileAcademicCountry').disabled=el.value==='GLOBAL';
       }));
-      syncAcademicProfileVisibility();
     }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
@@ -5459,153 +5151,71 @@ if (document.readyState === "loading") {
    SECURITY CENTER + LOCATION PERMISSIONS
 ========================================================= */
 function initProfileLocationSelectors(){
-  const region=$('profileRegion');
-  const manual=$('profileRegionManual');
-  const manualWrap=$('profileRegionManualWrap');
-  const district=$('profileDistrict');
-  const districtList=$('profileDistrictOptions');
-  const countryList=$('profileCountryOptions');
-  if(!region)return;
-
-  const lang=getLanguage();
-  const labels={
-    en:{chooseRegion:'Select a region',other:'Other / Abroad',countries:['Uzbekistan','Kazakhstan','Kyrgyzstan','Tajikistan','Turkmenistan','Russia','United States','United Kingdom','Germany','Türkiye'],
-      regions:[['Tashkent','Tashkent city'],['Tashkent Region','Tashkent region'],['Andijan','Andijan'],['Bukhara','Bukhara'],['Fergana','Fergana'],['Jizzakh','Jizzakh'],['Khorezm','Khorezm'],['Namangan','Namangan'],['Navoi','Navoi'],['Kashkadarya','Kashkadarya'],['Samarkand','Samarkand'],['Sirdarya','Sirdarya'],['Surkhandarya','Surkhandarya'],['Karakalpakstan','Republic of Karakalpakstan']]},
-    uz:{chooseRegion:'Viloyatni tanlang',other:'Boshqa / Xorij',countries:['O‘zbekiston','Qozog‘iston','Qirg‘iziston','Tojikiston','Turkmaniston','Rossiya','AQSh','Buyuk Britaniya','Germaniya','Turkiya'],
-      regions:[['Tashkent','Toshkent sh.'],['Tashkent Region','Toshkent vil.'],['Andijan','Andijon'],['Bukhara','Buxoro'],['Fergana','Farg‘ona'],['Jizzakh','Jizzax'],['Khorezm','Xorazm'],['Namangan','Namangan'],['Navoi','Navoiy'],['Kashkadarya','Qashqadaryo'],['Samarkand','Samarqand'],['Sirdarya','Sirdaryo'],['Surkhandarya','Surxondaryo'],['Karakalpakstan','Qoraqalpog‘iston Respublikasi']]},
-    ru:{chooseRegion:'Выберите регион',other:'Другой / За рубежом',countries:['Узбекистан','Казахстан','Кыргызстан','Таджикистан','Туркменистан','Россия','США','Великобритания','Германия','Турция'],
-      regions:[['Tashkent','г. Ташкент'],['Tashkent Region','Ташкентская область'],['Andijan','Андижанская область'],['Bukhara','Бухарская область'],['Fergana','Ферганская область'],['Jizzakh','Джизакская область'],['Khorezm','Хорезмская область'],['Namangan','Наманганская область'],['Navoi','Навоийская область'],['Kashkadarya','Кашкадарьинская область'],['Samarkand','Самаркандская область'],['Sirdarya','Сырдарьинская область'],['Surkhandarya','Сурхандарьинская область'],['Karakalpakstan','Республика Каракалпакстан']]}
-  };
-  const copy=labels[lang]||labels.uz;
-  const districtNames={
-    Tashkent:['Bektemir','Chilonzor','Yashnobod','Mirobod','Mirzo Ulug‘bek','Sergeli','Shayxontohur','Olmazor','Uchtepa','Yakkasaroy','Yunusobod','Yangihayot'],
-    'Tashkent Region':['Angren','Bekobod','Bo‘ka','Bo‘stonliq','Chinoz','Chirchiq','Qibray','Ohangaron','Oqqo‘rg‘on','Parkent','Piskent','Quyi Chirchiq','O‘rta Chirchiq','Yangiyo‘l','Yuqori Chirchiq','Zangiota'],
-    Andijan:['Andijon','Asaka','Baliqchi','Bo‘z','Buloqboshi','Izboskan','Jalaquduq','Marhamat','Oltinko‘l','Paxtaobod','Shahrixon','Ulug‘nor','Xo‘jaobod','Qo‘rg‘ontepa'],
-    Bukhara:['Buxoro','G‘ijduvon','Jondor','Kogon','Olot','Peshku','Qorako‘l','Qorovulbozor','Romitan','Shofirkon','Vobkent'],
-    Fergana:['Farg‘ona','Beshariq','Bog‘dod','Buvayda','Dang‘ara','Furqat','Oltiariq','Qo‘qon','Quva','Rishton','So‘x','Toshloq','Uchko‘prik','Yozyovon'],
-    Jizzakh:['Arnasoy','Baxmal','Do‘stlik','Forish','G‘allaorol','Jizzax','Mirzacho‘l','Paxtakor','Yangiobod','Zafarobod','Zarbdor'],
-    Khorezm:['Urganch','Bog‘ot','Gurlan','Hazorasp','Xiva','Qo‘shko‘pir','Shovot','Yangiariq','Yangibozor'],
-    Namangan:['Namangan','Chortoq','Chust','Kosonsoy','Mingbuloq','Norin','Pop','To‘raqo‘rg‘on','Uchqo‘rg‘on','Uychi','Yangiqo‘rg‘on'],
-    Navoi:['Navoiy','Karmana','Konimex','Navbahor','Nurota','Qiziltepa','Tomdi','Uchquduq','Xatirchi'],
-    Kashkadarya:['Qarshi','Chiroqchi','Dehqonobod','G‘uzor','Kasbi','Kitob','Koson','Mirishkor','Muborak','Nishon','Shahrisabz','Yakkabog‘'],
-    Samarkand:['Samarqand','Bulung‘ur','Ishtixon','Jomboy','Kattaqo‘rg‘on','Narpay','Nurobod','Oqdaryo','Paxtachi','Payariq','Pastdarg‘om','Toyloq','Urgut'],
-    Sirdarya:['Guliston','Boyovut','Mirzaobod','Oqoltin','Sayxunobod','Sardoba','Sirdaryo','Xovos'],
-    Surkhandarya:['Termiz','Angor','Bandixon','Boysun','Denov','Jarqo‘rg‘on','Muzrabot','Oltinsoy','Qiziriq','Qumqo‘rg‘on','Sariosiyo','Sherobod','Sho‘rchi','Uzun'],
-    Karakalpakstan:['Nukus','Amudaryo','Beruniy','Chimboy','Ellikqal’a','Kegeyli','Mo‘ynoq','Qanliko‘l','Qo‘ng‘irot','Qorao‘zak','Shumanay','Taxiatosh','To‘rtko‘l','Xo‘jayli']
-  };
-
-  const savedRegion=String(region.dataset.selected||region.value||'').trim();
-  const savedDistrict=String(district?.dataset.selected||district?.value||'').trim();
-  const known=copy.regions.some(([value])=>value===savedRegion);
-  if(savedRegion&&!known&&savedRegion!=='OTHER'&&manual)manual.value=savedRegion;
-  region.innerHTML='<option value="">'+copy.chooseRegion+'</option>'+
-    copy.regions.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+
-    '<option value="OTHER">'+copy.other+'</option>';
-  region.value=known?savedRegion:(savedRegion?'OTHER':'');
-  const syncManual=()=>{
-    const show=region.value==='OTHER';
-    if(manualWrap)manualWrap.hidden=!show;
-    if(manual){manual.required=false;if(!show&&region.value!=='OTHER')manual.value='';}
-  };
-  const syncDistricts=()=>{
-    if(!districtList)return;
-    const options=districtNames[region.value]||[];
-    districtList.innerHTML=options.map(name=>'<option value="'+name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></option>').join('');
-    if(district)district.placeholder=lang==='en'?'Choose or type a district':lang==='ru'?'Выберите или введите район':'Tumanni tanlang yoki yozing';
-  };
-  if(!region.dataset.locationBound){
-    region.addEventListener('change',()=>{
-      if(region.value!==region.dataset.selected && district)district.value='';
-      region.dataset.selected=region.value;
-      syncManual();
-      syncDistricts();
-    });
-    region.dataset.locationBound='1';
+  const country=$('profileCountry'),region=$('profileRegion'),district=$('profileDistrict');
+  if(!country||!region||!district)return;
+  const list=$('profileCountryOptions');
+  if(list&&!list.dataset.ready){
+    const display=new Intl.DisplayNames(['en'],{type:'region'}),names=[];
+    for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){const code=String.fromCharCode(a,b);try{const name=display.of(code);if(name&&name!==code&&!/unknown region/i.test(name))names.push(name)}catch(_){}}
+    [...new Set(names)].sort((a,b)=>a.localeCompare(b)).forEach(name=>{const o=document.createElement('option');o.value=name;list.appendChild(o)});
+    list.dataset.ready='1';
   }
-  if(manual&&!manual.dataset.locationBound){
-    manual.addEventListener('input',()=>{
-      if(manual.value){
-        region.value='OTHER';
-        region.dataset.selected='OTHER';
-        syncManual();
-        syncDistricts();
-      }
-    });
-    manual.dataset.locationBound='1';
-  }
-  region.value=known?savedRegion:(savedRegion?'OTHER':'');
-  syncManual();
-  syncDistricts();
-  if(district&&savedDistrict)district.value=savedDistrict;
-  if(countryList)countryList.innerHTML=copy.countries.map(name=>'<option value="'+name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></option>').join('');
+  const normalize=()=>{let v=(country.value||'').trim();if(/^[A-Z]{2}$/.test(v)){try{v=new Intl.DisplayNames(['en'],{type:'region'}).of(v)||v}catch(_){}}return v};
+  const fill=(el,items,placeholder,selected='')=>{
+    const vals=[...new Set((items||[]).filter(Boolean))];
+    if(selected&&!vals.includes(selected))vals.unshift(selected);
+    el.innerHTML='<option value="">'+placeholder+'</option>'+vals.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join('')+'<option value="OTHER">Boshqa / qo‘lda kiritish</option>';
+    if(selected)el.value=selected;
+  };
+  const load=async()=>{
+    const c=normalize(),savedRegion=region.dataset.selected||region.value,savedDistrict=district.dataset.selected||district.value;
+    if(!c){fill(region,[],'Avval mamlakatni tanlang');fill(district,[],'Avval viloyatni tanlang');return}
+    fill(region,savedRegion?[savedRegion]:[],'Hududlar yuklanmoqda...',savedRegion);
+    fill(district,savedDistrict?[savedDistrict]:[],'Avval viloyatni tanlang',savedDistrict);
+    try{
+      const response=await fetch('https://countriesnow.space/api/v0.1/countries/states',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({country:c})});
+      if(!response.ok)throw new Error('region lookup failed');
+      const payload=await response.json(),items=(payload.data?.states||[]).map(x=>typeof x==='string'?x:x.name).filter(Boolean);
+      fill(region,items,'Viloyat / hududni tanlang',savedRegion);
+      await loadCities();
+    }catch(_){fill(region,savedRegion?[savedRegion]:[],'Hududni tanlang yoki yozib kiriting',savedRegion);fill(district,savedDistrict?[savedDistrict]:[],'Tumanni tanlang yoki yozib kiriting',savedDistrict)}
+  };
+  const loadCities=async()=>{
+    const c=normalize(),s=region.value;
+    if(!c||!s||s==='OTHER'){fill(district,[],'Tuman / shaharni qo‘lda kiriting');return}
+    const saved=district.dataset.selected||district.value;
+    try{
+      const response=await fetch('https://countriesnow.space/api/v0.1/countries/state/cities',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({country:c,state:s})});
+      if(!response.ok)throw new Error('city lookup failed');
+      const payload=await response.json();fill(district,payload.data||[],'Tuman / shaharni tanlang',saved);
+    }catch(_){fill(district,saved?[saved]:[],'Tuman / shaharni tanlang yoki qo‘lda kiriting',saved)}
+  };
+  if(!country.dataset.locationBound){country.addEventListener('change',()=>{region.dataset.selected='';district.dataset.selected='';region.value='';district.value='';load()});country.dataset.locationBound='1'}
+  if(!region.dataset.locationBound){region.addEventListener('change',()=>{district.dataset.selected='';loadCities()});region.dataset.locationBound='1'}
+  if(!country.value&&country.dataset.value)country.value=country.dataset.value;
+  if(country.value)load();else{fill(region,[],'Avval mamlakatni tanlang');fill(district,[],'Avval viloyatni tanlang')}
 }
 async function loadSecurityCenter() {
-  const grid = $('securityGrid');
-  if (!grid) return;
-  const tx = key => window.medgenText?.(key) || key;
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const fmt = value => {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(getLanguage()==='en'?'en-US':getLanguage()==='ru'?'ru-RU':'uz-UZ',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  };
-  const deviceIcon = value => /tablet|ipad/i.test(value||'') ? '📱' : /phone|iphone|android/i.test(value||'') ? '📱' : /computer|windows|macos|linux/i.test(value||'') ? '💻' : '🖥️';
-  const renderSessions = sessions => {
-    const current = sessions.find(x=>x.is_current);
-    const others = sessions.filter(x=>!x.is_current);
-    const sessionMarkup = item => '<article class="session-device'+(item.is_current?' is-current':'')+'">'+
-      '<div class="session-device-icon">'+deviceIcon(item.device_name)+'</div>'+
-      '<div class="session-device-main"><div class="session-device-title">'+esc(item.device_name||tx('unknownDevice'))+
-      (item.is_current?'<span class="session-current-pill">● '+esc(tx('thisDevice'))+' · '+esc(tx('onlineNow'))+'</span>':'')+'</div>'+
-      '<div class="session-device-meta">'+esc(item.browser||'—')+' · IP: '+esc(item.ip_address||'—')+'</div>'+
-      '<div class="session-device-meta">'+esc(tx('signedInAt'))+': '+esc(fmt(item.created_at))+' · '+esc(tx('lastActive'))+': '+(item.is_current?esc(tx('activeNow')):esc(fmt(item.last_active_at)))+'</div></div>'+
-      (item.is_current?'<span class="session-live">● '+esc(tx('activeNow'))+'</span>':'<button type="button" class="session-revoke" data-session-revoke="'+esc(item.id)+'">'+esc(tx('revokeSession'))+'</button>')+
-      '</article>';
-    return '<section class="session-management"><div class="session-section-head"><div><h3>'+esc(tx('sessionsTitle'))+'</h3><p>'+esc(tx('sessionsHelp'))+'</p></div>'+
-      (others.length?'<button type="button" id="terminateOtherSessions" class="session-terminate-all">'+esc(tx('terminateOthers'))+'</button>':'')+
-      '</div>'+
-      (current?'<h4>'+esc(tx('thisDevice'))+'</h4>'+sessionMarkup(current):'<p class="session-empty">'+esc(tx('currentSessionMissing'))+'</p>')+
-      '<h4>'+esc(tx('otherDevices'))+' <span>('+others.length+')</span></h4>'+
-      (others.length?others.map(sessionMarkup).join(''):'<p class="session-empty">'+esc(tx('noOtherDevices'))+'</p>')+
-      '<p class="session-security-note">'+esc(tx('sessionRevokeNote'))+'</p></section>';
-  };
-  const renderCards = d => {
-    const consent=d.consent_complete?'✅ '+tx('consentConfirmed'):'⚠️ '+tx('consentNeeded');
-    const identity=d.identity?.status==='PENDING_PROVIDER'?'🟡 '+tx('identityPending'):'⚪ '+tx('identityUnverified');
-    const loc=d.location?.label||[d.location?.country,d.location?.region,d.location?.district,d.location?.city].filter(Boolean).join(' · ')||tx('locationNotProvided');
-    grid.innerHTML='<div class="security-card"><span>📜</span><strong>'+esc(tx('consentsTitle'))+'</strong><div>'+esc(consent)+'</div><small>'+esc(tx('consentHelp'))+'</small><p><a href="/legal.html#terms" target="_blank" rel="noopener">'+esc(tx('termsLabel'))+'</a></p><p><a href="/legal.html#privacy" target="_blank" rel="noopener">'+esc(tx('privacyLabel'))+'</a></p><p><a href="/legal.html#data" target="_blank" rel="noopener">'+esc(tx('dataProcessingLabel'))+'</a></p><p><a href="/legal.html#medical" target="_blank" rel="noopener">'+esc(tx('medicalDisclaimerLabel'))+'</a></p></div>'+
-      '<div class="security-card"><span>🪪</span><strong>'+esc(tx('identityTitle'))+'</strong><div>'+esc(identity)+'</div><label>'+esc(tx('methodLabel'))+'<select id="identityMethod"><option value="DOCUMENT_PROVIDER">'+esc(tx('documentProvider'))+'</option><option value="PASSPORT_PROVIDER">'+esc(tx('passportProvider'))+'</option><option value="NATIONAL_ID_PROVIDER">'+esc(tx('nationalIdProvider'))+'</option></select></label><small>'+esc(tx('identityHelp'))+'</small><button id="identityStart" class="ghost small" type="button">'+esc(tx('requestVerification'))+'</button></div>'+
-      '<div class="security-card"><span>🔐</span><strong>'+esc(tx('accountSecurityTitle'))+'</strong><div>'+Number(d.active_sessions||0)+' '+esc(tx('activeSessionsCount'))+'</div><small>'+esc(tx('sessionHelp'))+'</small></div>'+
-      '<div class="security-card"><span>📍</span><strong>'+esc(tx('locationTitle'))+'</strong><div>'+esc(loc)+'</div><small>'+esc(tx('locationHelpCard'))+'</small><button id="securityLocation" class="ghost small" type="button">'+esc(tx('checkLocationPermission'))+'</button></div>'+
-      '<div class="security-card"><span>🛡️</span><strong>'+esc(tx('privacyTitle'))+'</strong><div>'+esc(tx('privacySummary'))+'</div><p><a href="/legal.html#privacy" target="_blank" rel="noopener">'+esc(tx('openPrivacy'))+'</a></p></div>'+
-      '<div class="security-card"><span>🔑</span><strong>'+esc(tx('passwordSessionsTitle'))+'</strong><div>'+esc(tx('protectAccount'))+'</div><small>'+esc(tx('revokeOldSessions'))+'</small></div>'+
-      renderSessions(d.sessions||[]);
-    $('identityStart')?.addEventListener('click',async()=>{try{const x=await api('/security/identity/request',{method:'POST',body:JSON.stringify({method:$('identityMethod')?.value||'DOCUMENT_PROVIDER'})});$('securityStatus').textContent='🟡 '+(x.identity?.note||tx('identityRequestSent'));}catch(e){$('securityStatus').textContent='❌ '+e.message;}});
+  const grid=$('securityGrid'); if(!grid)return;
+  const renderCards=(d={})=>{
+    const consent=d.consent_complete?'✅ Tasdiqlangan':'⚠️ Tasdiqlash kerak';
+    const identity=d.identity?.status==='PENDING_PROVIDER'?'🟡 Provayder kutilyapti':'⚪ Tasdiqlanmagan';
+    const loc=d.location?.label||[d.location?.country,d.location?.region,d.location?.district,d.location?.city].filter(Boolean).join(' · ')||'Kiritilmagan';
+    grid.innerHTML='<div class="security-card"><span>📜</span><strong>Roziliklar</strong><div>'+escapeHtml(consent)+'</div><small>Terms, Privacy, Data Processing va Research Disclaimer.</small><p><a href="/legal.html#terms" target="_blank" rel="noopener">Foydalanish shartlari</a></p><p><a href="/legal.html#privacy" target="_blank" rel="noopener">Maxfiylik siyosati</a></p><p><a href="/legal.html#data" target="_blank" rel="noopener">Ma’lumotlarni qayta ishlash</a></p><p><a href="/legal.html#medical" target="_blank" rel="noopener">Ilmiy/tibbiy ogohlantirish</a></p></div>'+
+      '<div class="security-card"><span>🪪</span><strong>Identifikatsiya</strong><div>'+escapeHtml(identity)+'</div><label>Usul<select id="identityMethod"><option value="DOCUMENT_PROVIDER">Hujjat provayderi</option><option value="PASSPORT_PROVIDER">Pasport provayderi</option><option value="NATIONAL_ID_PROVIDER">Milliy ID provayderi</option></select></label><small>So‘rov yuborish shaxsni avtomatik tasdiqlamaydi; haqiqiy tasdiqlash provayderga bog‘liq.</small><button id="identityStart" class="ghost small" type="button">Tasdiqlash so‘rovini yuborish</button></div>'+
+      '<div class="security-card"><span>🔐</span><strong>Hisob xavfsizligi</strong><div>'+Number(d.active_sessions||0)+' faol sessiya</div><small>Profil bo‘limida parolni boshqaring.</small></div>'+
+      '<div class="security-card"><span>📍</span><strong>Joylashuv</strong><div>'+escapeHtml(loc)+'</div><small>Joylashuv faqat foydalanuvchi ruxsati bilan aniqlanadi.</small><button id="securityLocation" class="ghost small" type="button">Joylashuv ruxsatini tekshirish</button></div>'+
+      '<div class="security-card"><span>🛡️</span><strong>Maxfiylik</strong><div>Maxfiylik va ma’lumotlar</div><p><a href="/legal.html#privacy" target="_blank" rel="noopener">Maxfiylik siyosatini ochish</a></p></div>'+
+      '<div class="security-card"><span>🔑</span><strong>Parol va sessiyalar</strong><div>Hisobni himoyalash</div><small>Kuchli parol ishlating va begona qurilmalarda tizimdan chiqing.</small></div>';
+    $('identityStart')?.addEventListener('click',async()=>{try{const x=await api('/security/identity/request',{method:'POST',body:JSON.stringify({method:$('identityMethod')?.value||'DOCUMENT_PROVIDER'})});$('securityStatus').textContent='🟡 '+(x.identity?.note||'Identifikatsiya so‘rovi yuborildi.');}catch(e){$('securityStatus').textContent='❌ '+e.message;}});
     $('securityLocation')?.addEventListener('click',()=>detectProfileLocation(true));
-    grid.querySelectorAll('[data-session-revoke]').forEach(button=>button.addEventListener('click',async()=>{
-      const id=button.dataset.sessionRevoke;
-      if(!id||!window.confirm(tx('confirmRevokeSession')))return;
-      button.disabled=true;button.textContent=tx('revokeInProgress');
-      try{await api('/auth/sessions/'+encodeURIComponent(id),{method:'DELETE'});await loadSecurityCenter();}
-      catch(error){button.disabled=false;button.textContent=tx('revokeSession');$('securityStatus').textContent='❌ '+error.message;}
-    }));
-    $('terminateOtherSessions')?.addEventListener('click',async()=>{
-      if(!window.confirm(tx('confirmTerminateOthers')))return;
-      const button=$('terminateOtherSessions');if(button){button.disabled=true;button.textContent=tx('terminateInProgress');}
-      try{await api('/auth/sessions/terminate-others',{method:'POST'});await loadSecurityCenter();}
-      catch(error){if(button){button.disabled=false;button.textContent=tx('terminateOthers');}$('securityStatus').textContent='❌ '+error.message;}
-    });
   };
-  grid.innerHTML='<div class="status">'+esc(tx('securityLoading'))+'</div>';
+  grid.innerHTML='<div class="status">Xavfsizlik sozlamalari yuklanmoqda...</div>';
+  renderCards();
   try {
-    const [d, sessionData] = await Promise.all([api('/security/summary'),api('/auth/sessions')]);
-    renderCards({...d,sessions:sessionData.sessions||[]});
-    const status=$('securityStatus');if(status)status.textContent='';
-  } catch(error) {
-    const status=$('securityStatus');if(status)status.textContent=tx('sessionLoadFailed')+' '+error.message;
-    grid.innerHTML='<div class="security-card"><strong>'+esc(tx('sessionsTitle'))+'</strong><p>'+esc(tx('noRealSessions'))+'</p><button type="button" class="ghost small" id="retrySessions">'+esc(tx('retry'))+'</button></div>';
-    $('retrySessions')?.addEventListener('click',loadSecurityCenter);
-  }
+    const d=await api('/security/summary');
+    renderCards(d);
+  } catch(e) { const status=$('securityStatus'); if(status)status.textContent='Serverdagi holat hozircha yuklanmadi; hujjatlar va xavfsizlik havolalari mavjud.'; }
 }
 function openSecurityCenter(){
   $('roleDashboard')?.classList.add('hidden');$('userDirectoryDashboard')?.classList.add('hidden');$('moduleDirectory')?.classList.add('hidden');$('educationPreferencePanel')?.classList.add('hidden');$('workspace')?.classList.add('hidden');$('adminDashboard')?.classList.add('hidden');$('securityCenter')?.classList.remove('hidden');loadSecurityCenter();
@@ -5888,8 +5498,7 @@ async function detectProfileLocation(fromSecurity=false){
     try {
       const data=await api('/academy/catalog');
       const countries=data.countries||[];
-      const countryOptions=$('profileAcademicCountryOptions');
-      if(countryOptions) countryOptions.innerHTML=countries.map(x=>'<option value="'+escapeHtml(String(x.code||'').toUpperCase())+'">'+escapeHtml(x.name||x.code)+'</option>').join('');
+      countrySelect.innerHTML=countries.map(x=>'<option value="'+escapeHtml(x.code)+'">'+escapeHtml(x.name)+' ('+escapeHtml(x.code)+')</option>').join('');
       const guessed=(function(){
         const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
         const lang=(navigator.language||'').toLowerCase();
@@ -5902,20 +5511,13 @@ async function detectProfileLocation(fromSecurity=false){
         if(lang.endsWith('-en-gb')) return 'GB';
         return 'UZ';
       })();
-      const existing=String(preferredCountry||countrySelect.dataset.value||countrySelect.value||'').trim().toUpperCase();
-      countrySelect.value=(countries.some(x=>String(x.code||'').toUpperCase()===existing)?existing:guessed);
+      const existing=preferredCountry||countrySelect.dataset.value||countrySelect.value;
+      countrySelect.value=(countries.some(x=>x.code===existing)?existing:guessed);
       const renderUniversities=()=>{
         const vals=data.universities?.[countrySelect.value]||['Other / enter manually'];
         if(list) list.innerHTML=vals.map(x=>'<option value="'+escapeHtml(x)+'"></option>').join('');
       };
-      if(!countrySelect.dataset.countryCodeBound){
-        countrySelect.addEventListener('input',()=>{
-          countrySelect.value=countrySelect.value.replace(/[^a-z]/gi,'').slice(0,2).toUpperCase();
-          renderUniversities();
-        });
-        countrySelect.addEventListener('change',()=>{countrySelect.value=countrySelect.value.trim().toUpperCase();renderUniversities();renderUzRegions();});
-        countrySelect.dataset.countryCodeBound='1';
-      }
+      countrySelect.addEventListener('change',()=>{renderUniversities();renderUzRegions();});
       renderUniversities();
       renderUzRegions();
       const profileCountryInput=$('profileCountry');
@@ -6466,197 +6068,4 @@ async function renderAlphaFold3D(){
   } else {
     setTimeout(enforceRoleHome, 0);
   }
-})();
-
-
-/* MEDGEN AI B/C/D educational modules */
-(function(){
- if(!window.submitStudentScore)window.submitStudentScore=async function(score,moduleName){
-  const token=sessionStorage.getItem("medgen_access_token");
-  const apiBase=(window.MEDGEN_API_BASE||"https://medgenai-web-1.onrender.com/api/v1").replace(/\/$/,"");
-  try{
-   const res=await fetch(apiBase+"/academy/score",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({score:Number(score),module:String(moduleName||"Learning module"),completed_at:new Date().toISOString()})});
-   const data=await res.json().catch(()=>({}));
-   if(!res.ok)throw new Error(data.detail||("HTTP "+res.status));
-   alert("Ball saqlandi! +"+Number(score)+" ball reytingingizga qo‘shildi.");
-   return data;
-  }catch(err){console.error("Ball saqlashda xatolik:",err);return null;}
- };
- if(!window.medgenAnatomyQuiz)window.medgenAnatomyQuiz={
-  active:false,targetKey:null,score:0,asked:0,questions:[
-   {key:"Frontal",name:"Peshona suyagi (Os frontale)"},{key:"Parietal",name:"Tepa suyagi (Os parietale)"},{key:"Temporal",name:"Chakka suyagi (Os temporale)"},{key:"Occipital",name:"Ensa suyagi (Os occipitale)"},{key:"Sphenoid",name:"Ponasimon suyak (Os sphenoidale)"},{key:"Ethmoid",name:"G‘alvirsimon suyak (Os ethmoidale)"},{key:"Mandible",name:"Pastki jag‘ suyagi (Mandibula)"},{key:"Maxilla",name:"Yuqori jag‘ suyagi (Maxilla)"},{key:"Zygomatic",name:"Yonoq suyagi (Os zygomaticum)"},{key:"Nasal",name:"Burun suyagi (Os nasale)"},
-   {key:"Sternum",name:"To‘sh suyagi (Sternum)"},{key:"Rib",name:"Qovurg‘a (Costa)"},{key:"Cervical",name:"Bo‘yin umurtqalari (Vertebrae cervicales)"},{key:"Thoracic",name:"Ko‘krak umurtqalari (Vertebrae thoracicae)"},{key:"Lumbar",name:"Bel umurtqalari (Vertebrae lumbales)"},{key:"Sacrum",name:"Dumg‘aza suyagi (Os sacrum)"},
-   {key:"Clavicle",name:"O‘mrov suyagi (Clavicula)"},{key:"Scapula",name:"Kurak suyagi (Scapula)"},{key:"Humerus",name:"Yelka suyagi (Humerus)"},{key:"Radius",name:"Nur suyagi (Radius)"},{key:"Ulna",name:"Tirsak suyagi (Ulna)"},
-   {key:"Pelvis",name:"Chanoq suyagi (Os coxae)"},{key:"Femur",name:"Son suyagi (Femur)"},{key:"Patella",name:"Tizza qopqog‘i (Patella)"},{key:"Tibia",name:"Katta boldir suyagi (Tibia)"},{key:"Fibula",name:"Kichik boldir suyagi (Fibula)"}
-  ],
-  start:function(){this.active=true;this.score=0;this.asked=0;this.nextQuestion();},
-  stop:function(){this.active=false;this.targetKey=null;},
-  nextQuestion:function(){var q=this.questions[Math.floor(Math.random()*this.questions.length)];this.targetKey=q.key;var b=document.getElementById("quiz-status-bar");if(b)b.textContent="Toping: "+q.name+" · Ball: "+this.score+" · "+this.asked+"/10 urinish";},
-  finish:function(){if(!this.active)return;this.active=false;this.targetKey=null;var finalScore=Math.max(0,Math.min(100,this.score));var b=document.getElementById("quiz-status-bar");if(b)b.textContent="Quiz yakunlandi! Natija: "+finalScore+"/100 · 10 urinish.";if(typeof window.submitStudentScore==="function")window.submitStudentScore(finalScore,"3D Quiz");},
-  checkSelection:function(name){if(!this.active||!this.targetKey)return;this.asked++;var ok=String(name||"").toLowerCase().includes(this.targetKey.toLowerCase());var b=document.getElementById("quiz-status-bar");if(ok){this.score+=10;if(b)b.textContent="To‘g‘ri! +10 ball · Jami: "+this.score;}else if(b)b.textContent="Xato. Keyingi suyakni toping · Ball: "+this.score;if(this.asked>=10){var self=this;setTimeout(function(){self.finish();},900);return;}if(ok){var self=this;setTimeout(function(){if(self.active)self.nextQuestion();},1200);}else this.nextQuestion();}
- };
- // Klinik simulyatorning mavjud, tekshiriladigan engine'ini ishlatadi.
- window.medgenPatient=window.medgenPatient||{start:function(caseId){
-  var root=document.getElementById("patient-sim-root");
-  if(root&&typeof window.medgenOpenVitalsSimulationEmbedded==="function")return window.medgenOpenVitalsSimulationEmbedded(root,caseId||"anaphylaxis");
-  if(typeof window.medgenOpenVitalsSimulation==="function")return window.medgenOpenVitalsSimulation(null,caseId||"anaphylaxis");
-  var b=document.getElementById("vitalsBtn");if(b)return b.click();
-  alert("Virtual bemor moduli yuklanmoqda. Sahifani yangilang.");
- }};
- window.medgenSurgery={
-  step:0,
-  steps:[
-   {title:"1. Operatsiyaga tayyorgarlik va xavfsizlik",tool:"Sterillik, antiseptika va jamoa tekshiruvi",goal:"Bemor identifikatsiyasi, rozilik, allergiya va xavfsizlik tekshiruvlarini ko‘rib chiqing."},
-   {title:"2. Operatsion sohaga kirish tamoyillari",tool:"Jarrohlik asboblari bilan tanishish",goal:"Qorin devori anatomik qatlamlarini virtual modelda farqlang."},
-   {title:"3. Anatomik qatlamlarni ajratish",tool:"Anatomik disseksiya vositalari",goal:"To‘qimalar anatomiyasi va ehtiyotkor muomala tamoyillarini o‘rganing."},
-   {title:"4. Appendiks anatomiyasi",tool:"Virtual anatomiya modeli",goal:"Appendiks, ko‘richak va atrof tuzilmalar joylashuvini aniqlang."},
-   {title:"5. Yakunlash va operatsiyadan keyingi nazorat",tool:"Tikuv materiallari va monitoring",goal:"Yopish, gemostaz va operatsiyadan keyingi kuzatuv tamoyillarini takrorlang."}
-  ],
-  start:function(){this.step=0;this.render();},
-  render:function(){var root=document.getElementById("surgery-flow-root");if(!root)return;root.style.display="block";var q=this.steps[this.step];root.innerHTML='<div style="background:#090d16;border:1px solid #334155;border-radius:12px;padding:14px;color:#e2e8f0;font:14px system-ui"><b style="color:#38bdf8">Jarrohlik simulyatori — appendektomiya</b><p><b>'+q.title+'</b></p><p style="color:#a7f3d0">O‘quv vositalari: '+q.tool+'</p><p>'+q.goal+'</p><p style="font-size:11px;color:#fbbf24">Faqat ta’limiy simulyatsiya. Haqiqiy operatsiya bo‘yicha ko‘rsatma emas.</p><button id="medgen-surgery-next" type="button" style="padding:8px 12px;background:#10b981;color:white;border:0;border-radius:7px">'+(this.step===this.steps.length-1?'Yakunlash':'Keyingi bosqich →')+'</button> <button id="medgen-surgery-close" type="button" style="padding:8px 12px;background:#334155;color:white;border:0;border-radius:7px">Yopish</button></div>';var self=this;document.getElementById("medgen-surgery-next").onclick=function(){if(self.step<self.steps.length-1){self.step++;self.render();}else root.innerHTML='<div style="padding:14px;color:#10b981;font-weight:700">O‘quv ssenariysi yakunlandi.</div>';};document.getElementById("medgen-surgery-close").onclick=function(){root.style.display="none";};}
- };
-})();
-
-/* MEDGEN AI — full-screen mode tabs for the 3D anatomy workspace */
-window.switchMedGenMode = function(mode) {
-  const allowed = ["anatomy", "patient", "surgery"];
-  if (!allowed.includes(mode)) return;
-
-  const panels = {
-    anatomy: document.getElementById("medgen-anatomy-panel"),
-    patient: document.getElementById("patient-sim-root"),
-    surgery: document.getElementById("surgery-flow-root")
-  };
-
-  // Hide every mode first so panels never overlap.
-  Object.keys(panels).forEach(key => {
-    const panel = panels[key];
-    if (panel) panel.style.display = "none";
-  });
-
-  document.querySelectorAll("#medgen-mode-tabs [data-medgen-mode]").forEach(tab => {
-    const active = tab.getAttribute("data-medgen-mode") === mode;
-    tab.setAttribute("aria-selected", active ? "true" : "false");
-    tab.style.background = active ? "#0e7490" : "#172334";
-    tab.style.color = active ? "#ffffff" : "#cbd5e1";
-    tab.style.borderColor = active ? "#22d3ee" : "#334155";
-  });
-
-  const selected = panels[mode];
-  if (selected) {
-    selected.style.display = mode === "anatomy" ? "flex" : "block";
-    selected.style.width = "100%";
-    selected.style.flex = "1 1 auto";
-    selected.style.minHeight = "0";
-  }
-
-  if (mode !== "anatomy" && window.medgenAnatomyQuiz?.active) {
-    window.medgenAnatomyQuiz.stop();
-  }
-
-  if (mode === "surgery") {
-    if (typeof window.medgenSurgery?.render === "function") {
-      window.medgenSurgery.render();
-    } else if (typeof window.medgenSurgery?.start === "function") {
-      window.medgenSurgery.start();
-    }
-  }
-
-  // Patient simulation starts only when the learner presses its blue start button.
-
-  // Recalculate the WebGL viewport after returning to the anatomy tab.
-  if (mode === "anatomy") {
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
-  }
-};
-
-
-/* =========================================================
-   SUBSCRIPTION / PRICING — server-backed account state
-========================================================= */
-(function medgenSubscriptionModal(){
-  const $id = id => document.getElementById(id);
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const planNames = {free:'Free',student:'Student',pro:'Pro',enterprise:'Enterprise'};
-  const statusNames = {active:'Faol',expired:'Muddati tugagan',trial:'Sinov muddati'};
-  function roleIsSuperAdmin(user){
-    return String(user?.role || '').trim().toLowerCase().replace(/[\s-]+/g,'_') === 'super_admin';
-  }
-  function dateLabel(value){
-    if(!value) return 'Cheklanmagan / belgilanmagan';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? 'Belgilanmagan' : new Intl.DateTimeFormat('uz-UZ',{year:'numeric',month:'long',day:'2-digit'}).format(date);
-  }
-  function render(user,billing){
-    const root=$id('tariffModalContent'); if(!root) return;
-    const admin=roleIsSuperAdmin(user);
-    const plan=String(user?.subscription_plan || billing?.subscription_plan || billing?.plan || 'free').toLowerCase();
-    const status=String(user?.subscription_status || billing?.subscription_status || billing?.status || 'active').toLowerCase();
-    const expiry=user?.subscription_expires_at ?? billing?.subscription_expires_at ?? null;
-    const name=admin ? 'Cheksiz / Enterprise' : (planNames[plan] || 'Free');
-    if(admin){
-      root.innerHTML='<div class="subscription-current"><span class="subscription-eyebrow">HISOB MAQOMI</span><h3>Maqom: Cheksiz / Enterprise</h3><p class="subscription-state">Cheksiz tizim boshqaruvi</p><p class="subscription-muted">SUPER_ADMIN vakolati serverdagi autentifikatsiya rolingiz bilan tasdiqlangan.</p></div>';
-      return;
-    }
-    const statusLabel=statusNames[status] || 'Noma’lum';
-    const plans=Array.isArray(billing?.plans)?billing.plans:[];
-    const configured=Boolean(billing?.configured);
-    const entitlements=billing?.entitlements || {};
-    const usage=entitlements.usage || {};
-    const limits=entitlements.limits || {};
-    const quotaLabels={clinical_3d_cases:'3D klinik holatlar',physiology_lab_analyses:'Fiziologik laboratoriya tahlillari',virtual_lab_runs:'Virtual laboratoriya ishga tushirishlari'};
-    const quotaCards=Object.keys(quotaLabels).map(key=>{
-      const used=Number(usage[key]||0);
-      const limit=Number(limits[key]??0);
-      const limitText=limit<0?'Cheksiz':String(limit);
-      const percent=limit<0?0:Math.min(100,limit?used/limit*100:0);
-      return '<div class="subscription-quota"><div class="subscription-quota-head"><b>'+quotaLabels[key]+'</b><span>'+used+' / '+limitText+'</span></div><div class="subscription-quota-track"><i style="width:'+percent+'%"></i></div></div>';
-    }).join('');
-    const options=['pro','enterprise'].map(id=>{
-      const available=plans.some(p=>p.id===id);
-      const title=id==='pro'?'Pro':'Enterprise';
-      const desc=id==='pro'
-        ? 'Kengaytirilgan 3D klinik holatlar, ko‘proq simulyatsiya va fiziologik laboratoriya tahlillari.'
-        : 'Tashkilotlar uchun kengaytirilgan ilmiy ish jarayonlari, laboratoriya va jamoaviy foydalanish.';
-      return '<article class="subscription-plan"><div><h4>'+title+'</h4><p>'+desc+'</p></div><button type="button" class="primary small subscription-buy" data-plan="'+id+'" '+(!configured||!available?'disabled':'')+'>Tarifni yangilash</button></article>';
-    }).join('');
-    root.innerHTML='<div class="subscription-current"><span class="subscription-eyebrow">JORIY OBUNA</span><h3>'+esc(name)+'</h3><p class="subscription-state">'+esc(statusLabel)+'</p><p class="subscription-muted">Amal qilish muddati: <b>'+esc(dateLabel(expiry))+'</b></p></div><section class="subscription-usage"><h3>Joriy oy foydalanish limiti</h3>'+quotaCards+'<p class="subscription-muted">Hisob-kitob davri: '+esc(entitlements.month || 'joriy oy')+'</p></section><div class="subscription-upgrades"><h3>Tarifni yangilash</h3><p class="subscription-muted">Yangi tarif to‘lovi va obuna faollashuvi to‘lov provayderining tasdiqlangan webhook xabaridan keyin hisobingizga yoziladi.</p>'+options+'</div>'+(configured?'':'<p class="subscription-notice">To‘lov xizmati hozircha sozlanmagan. Pro va Enterprise xaridi administrator tomonidan Dodo Payments sozlamalari kiritilgach faollashadi.</p>');
-    root.querySelectorAll('[data-plan]').forEach(button=>button.addEventListener('click',async()=>{
-      const selected=button.dataset.plan;
-      button.disabled=true; button.textContent='Yuklanmoqda…';
-      try{
-        const result=await api('/billing/checkout',{method:'POST',body:JSON.stringify({plan:selected})});
-        if(!result?.checkout_url) throw new Error('To‘lov havolasi qaytarilmadi.');
-        window.location.assign(result.checkout_url);
-      }catch(error){
-        button.disabled=false; button.textContent='Tarifni yangilash';
-        const notice=$id('subscriptionActionStatus');
-        if(notice) notice.textContent=error.message;
-      }
-    }));
-  }
-  window.openTariffModal=async function(){
-    const modal=$id('tariffModal');
-    if(!modal) return;
-    modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false');
-    const root=$id('tariffModalContent');
-    if(root) root.innerHTML='<p class="subscription-muted">Hisob ma’lumotlari yuklanmoqda…</p>';
-    try{
-      const me=await api('/auth/me');
-      state.user=me; window.__MEDGEN_USER=me;
-      const billing=await api('/billing/status');
-      render(me,billing);
-    }catch(error){
-      if(root) root.innerHTML='<p class="subscription-notice">Obuna ma’lumotlarini yuklab bo‘lmadi: '+esc(error.message)+'</p>';
-    }
-  };
-  function bind(){
-    const close=()=>{const modal=$id('tariffModal');if(modal){modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');}};
-    $id('tariffModalClose')?.addEventListener('click',close);
-    $id('tariffModal')?.addEventListener('click',event=>{if(event.target===$id('tariffModal'))close();});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
