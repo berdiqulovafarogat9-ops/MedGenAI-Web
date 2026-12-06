@@ -2,7 +2,19 @@
   var THREE_SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var GLTF_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
   var ORBIT_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js";
+  var SUPABASE_MODELS_BASE = "https://dbkxgbeisgyjilflkneq.supabase.co/storage/v1/object/public/models/";
   var Quiz = window.MedGenAnatomyQuiz;
+
+  function resolveModelUrl(url) {
+    if (!url) return "";
+    if (url.indexOf("/models/") === 0) {
+      return SUPABASE_MODELS_BASE + url.slice("/models/".length);
+    }
+    if (url.indexOf("models/") === 0) {
+      return SUPABASE_MODELS_BASE + url.slice("models/".length);
+    }
+    return url;
+  }
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -31,83 +43,15 @@
   var BTN = "padding:9px 13px;border:0;border-radius:10px;background:#56dcc0;color:#06231d;font-weight:700;font-size:13px;margin:4px 4px 4px 0";
   var BTN2 = "padding:8px 12px;border:1px solid #24394d;border-radius:10px;background:#13222f;color:#cfe0ec;font-size:13px;margin:4px 4px 4px 0";
 
-  function buildProceduralSkeleton(meshes) {
-    var root = new THREE.Group();
-    function boneMat() {
-      return new THREE.MeshStandardMaterial({ color: 0xeae2d0, roughness: 0.45, metalness: 0.08 });
-    }
-    function addBone(geo, partName, x, y, z, rx, ry, rz, sx, sy, sz) {
-      var m = new THREE.Mesh(geo, boneMat());
-      m.position.set(x || 0, y || 0, z || 0);
-      if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
-      if (sx || sy || sz) m.scale.set(sx || 1, sy || 1, sz || 1);
-      m.userData.partName = partName;
-      root.add(m);
-      meshes.push(m);
-      return m;
-    }
-
-    // Kalla suyagi va pastki jag'
-    addBone(new THREE.SphereGeometry(0.14, 24, 20), "Kalla suyagi (Cranium)", 0, 1.66, 0, 0, 0, 0, 0.92, 1.08, 1.05);
-    addBone(new THREE.BoxGeometry(0.13, 0.08, 0.14), "Pastki jag' (Mandibula)", 0, 1.52, 0.04);
-
-    // Umurtqa pog'onasi
-    for (var i = 0; i < 7; i++) {
-      addBone(new THREE.CylinderGeometry(0.032, 0.035, 0.024, 14), "Bo'yin umurtqalari (Vertebrae cervicales)", 0, 1.46 - i * 0.026, -0.02);
-    }
-    for (var t = 0; t < 12; t++) {
-      addBone(new THREE.CylinderGeometry(0.04, 0.044, 0.032, 14), "Ko'krak umurtqalari (Vertebrae thoracicae)", 0, 1.27 - t * 0.035, -0.04);
-    }
-    for (var l = 0; l < 5; l++) {
-      addBone(new THREE.CylinderGeometry(0.048, 0.052, 0.04, 14), "Bel umurtqalari (Vertebrae lumbales)", 0, 0.84 - l * 0.044, -0.02);
-    }
-
-    // To'sh suyagi va qovurg'alar
-    addBone(new THREE.BoxGeometry(0.045, 0.28, 0.022), "To'sh suyagi (Sternum)", 0, 1.13, 0.13, -0.08, 0, 0);
-    for (var r = 0; r < 8; r++) {
-      var ry = 1.24 - r * 0.038;
-      var rad = 0.13 + Math.sin((r / 7) * Math.PI) * 0.045;
-      addBone(new THREE.TorusGeometry(rad, 0.011, 8, 24, Math.PI * 1.15), "Qovurg'alar (Costae)", 0, ry, 0.03, Math.PI / 2, 0, -0.1);
-    }
-
-    // O'mrov va kurak suyaklari
-    addBone(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 12), "O'mrov suyagi (Clavicula)", -0.11, 1.28, 0.08, 0, 0, Math.PI / 2 - 0.12);
-    addBone(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 12), "O'mrov suyagi (Clavicula)", 0.11, 1.28, 0.08, 0, 0, -Math.PI / 2 + 0.12);
-    addBone(new THREE.BoxGeometry(0.11, 0.16, 0.018), "Kurak suyagi (Scapula)", -0.14, 1.19, -0.09, 0.1, -0.2, 0.12);
-    addBone(new THREE.BoxGeometry(0.11, 0.16, 0.018), "Kurak suyagi (Scapula)", 0.14, 1.19, -0.09, 0.1, 0.2, -0.12);
-
-    // Chanoq suyagi
-    addBone(new THREE.TorusGeometry(0.15, 0.036, 12, 24, Math.PI * 1.3), "Chanoq suyagi (Pelvis)", 0, 0.62, 0.01, Math.PI / 2 + 0.25, 0, Math.PI * 0.85);
-    addBone(new THREE.CylinderGeometry(0.055, 0.025, 0.12, 12), "Dumg'aza suyagi (Os sacrum)", 0, 0.61, -0.06, 0.2, 0, 0);
-
-    // Qo'llar (Yelka, bilak, qo'l panjasi)
-    [-1, 1].forEach(function (s) {
-      addBone(new THREE.CylinderGeometry(0.026, 0.022, 0.34, 14), "Yelka suyagi (Humerus)", s * 0.24, 1.10, 0.01, 0, 0, s * -0.12);
-      addBone(new THREE.CylinderGeometry(0.018, 0.015, 0.30, 12), "Bilak suyagi (Radius)", s * 0.28, 0.79, 0.02, 0, 0, s * -0.06);
-      addBone(new THREE.CylinderGeometry(0.017, 0.014, 0.30, 12), "Tirsak suyagi (Ulna)", s * 0.26, 0.79, -0.01, 0, 0, s * -0.06);
-      addBone(new THREE.BoxGeometry(0.04, 0.12, 0.07), "Qo'l panjasi (Manus)", s * 0.29, 0.58, 0.01);
-    });
-
-    // Oyoqlar (Son, boldir, oyoq panjasi)
-    [-1, 1].forEach(function (s) {
-      addBone(new THREE.CylinderGeometry(0.036, 0.03, 0.46, 16), "Son suyagi (Femur)", s * 0.12, 0.35, 0.01, 0, 0, s * 0.05);
-      addBone(new THREE.SphereGeometry(0.024, 12, 12), "Tizza qopqog'i (Patella)", s * 0.11, 0.11, 0.04);
-      addBone(new THREE.CylinderGeometry(0.028, 0.022, 0.42, 14), "Katta boldir suyagi (Tibia)", s * 0.11, -0.12, 0.01);
-      addBone(new THREE.CylinderGeometry(0.014, 0.012, 0.40, 12), "Kichik boldir suyagi (Fibula)", s * 0.14, -0.12, -0.01);
-      addBone(new THREE.BoxGeometry(0.07, 0.045, 0.18), "Oyoq panjasi (Pes)", s * 0.11, -0.35, 0.05);
-    });
-
-    return root;
-  }
-
   function open(url, title) {
+    var finalUrl = resolveModelUrl(url);
     var overlay = el("div", "position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99999");
     var card = el("div", CARD);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
     var renderer = null, raf = null, quiz = null, mode = "view", meshes = [], model = null;
     var stage = el("div", "width:100%;height:380px;background:#020a12;border:1px solid #1d3042;border-radius:12px;position:relative;overflow:hidden");
-    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0", "Yuklanmoqda...");
+    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0", "3D model yuklanmoqda...");
     var partsBox = el("div", "max-height:150px;overflow:auto;border:1px solid #1d3042;border-radius:10px;padding:6px;font-size:12px;margin-top:6px");
     var quizLine = el("div", "font-size:15px;font-weight:700;margin:8px 0;color:#f6c85f");
     var score = el("div", "font-size:13px;color:#8fa3b5");
@@ -137,15 +81,9 @@
     close.onclick = dispose;
     overlay.addEventListener("click", function (e) { if (e.target === overlay) dispose(); });
 
-    function attachModel(loadedModel, labelText) {
-      model = loadedModel;
-      scene.add(model);
-      var box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-      controls.target.copy(center);
-      camera.position.set(center.x, center.y + size.y * 0.08, center.z + Math.max(size.x, size.y, size.z) * 1.6);
-      camera.near = Math.max(size.length() / 1000, 0.01); camera.far = size.length() * 10; camera.updateProjectionMatrix();
-      buildParts();
-      status.textContent = labelText + " (" + meshes.length + " ta element). Aylantirish: barmoq / sichqoncha. Qismni bosib nomini ko'ring.";
+    if (!finalUrl) {
+      status.textContent = "Bu bo'lim uchun 3D model havolasi ko'rsatilmagan.";
+      return;
     }
 
     ensureThree().then(function () {
@@ -158,26 +96,37 @@
       camera = new THREE.PerspectiveCamera(45, w / h, 0.01, 10000);
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      var dl = new THREE.DirectionalLight(0xffffff, 0.65); dl.position.set(1, 2, 3); scene.add(dl);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      var dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(1, 2, 3); scene.add(dl);
+      var dl2 = new THREE.DirectionalLight(0xffffff, 0.4); dl2.position.set(-2, -1, -2); scene.add(dl2);
       raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
 
-      if (!url) {
-        attachModel(buildProceduralSkeleton(meshes), "3D Skelet modeli");
-      } else {
-        new THREE.GLTFLoader().load(url, function (gltf) {
-          gltf.scene.traverse(function (o) {
-            if (o.isMesh) {
-              o.material = Array.isArray(o.material) ? o.material[0].clone() : o.material.clone();
-              o.userData.partName = (o.name && o.name.trim()) || (o.parent && o.parent.name) || "";
-              meshes.push(o);
-            }
-          });
-          attachModel(gltf.scene, "3D Anatomik model");
-        }, undefined, function () {
-          attachModel(buildProceduralSkeleton(meshes), "3D Skelet modeli");
+      var loader = new THREE.GLTFLoader();
+      loader.setCrossOrigin("anonymous");
+      loader.load(finalUrl, function (gltf) {
+        model = gltf.scene;
+        scene.add(model);
+        model.traverse(function (o) {
+          if (o.isMesh) {
+            o.material = Array.isArray(o.material) ? o.material[0].clone() : o.material.clone();
+            o.userData.partName = (o.name && o.name.trim()) || (o.parent && o.parent.name) || "";
+            meshes.push(o);
+          }
         });
-      }
+        var box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+        controls.target.copy(center);
+        camera.position.set(center.x, center.y + size.y * 0.1, center.z + Math.max(size.x, size.y, size.z) * 1.6);
+        camera.near = Math.max(size.length() / 1000, 0.01); camera.far = size.length() * 10; camera.updateProjectionMatrix();
+        buildParts();
+        status.textContent = "Modelda " + meshes.length + " ta qism yuklandi. Aylantirish: barmoq / sichqoncha. Qismni bosib nomini ko'ring.";
+      }, function (xhr) {
+        if (xhr && xhr.total) {
+          var pct = Math.round((xhr.loaded / xhr.total) * 100);
+          status.textContent = "Model yuklanmoqda: " + pct + "%";
+        }
+      }, function () {
+        status.textContent = "Model yuklanmadi. Supabase Storage ruxsati yoki internet ulanishini tekshiring.";
+      });
 
       function animate() { raf = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
       animate();
