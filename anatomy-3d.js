@@ -1,19 +1,28 @@
 (function () {
   var THREE_SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var GLTF_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
+  var DRACO_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js";
+  var DRACO_DECODER = "https://www.gstatic.com/draco/versioned/decoders/1.4.1/";
   var ORBIT_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js";
   var SUPABASE_MODELS_BASE = "https://dbkxgbeisgyjilflkneq.supabase.co/storage/v1/object/public/models/";
   var Quiz = window.MedGenAnatomyQuiz;
 
   function resolveModelUrl(url) {
     if (!url) return "";
-    if (url.indexOf("/models/") === 0) {
-      return SUPABASE_MODELS_BASE + url.slice("/models/".length);
+    var clean = String(url).trim();
+    if (clean.indexOf("./models/") === 0) {
+      return SUPABASE_MODELS_BASE + clean.slice("./models/".length);
     }
-    if (url.indexOf("models/") === 0) {
-      return SUPABASE_MODELS_BASE + url.slice("models/".length);
+    if (clean.indexOf("/models/") === 0) {
+      return SUPABASE_MODELS_BASE + clean.slice("/models/".length);
     }
-    return url;
+    if (clean.indexOf("models/") === 0) {
+      return SUPABASE_MODELS_BASE + clean.slice("models/".length);
+    }
+    if (/^[a-zA-Z0-9_.-]+\.glb(\?.*)?$/i.test(clean)) {
+      return SUPABASE_MODELS_BASE + clean;
+    }
+    return clean;
   }
 
   function loadScript(src) {
@@ -21,13 +30,14 @@
       var s = document.createElement("script");
       s.src = src; s.async = true;
       s.onload = resolve;
-      s.onerror = function () { reject(new Error("3D kutubxona yuklanmadi. Internetni tekshiring.")); };
+      s.onerror = function () { reject(new Error("3D kutubxona yuklanmadi: " + src)); };
       document.head.appendChild(s);
     });
   }
   async function ensureThree() {
     if (!window.THREE) await loadScript(THREE_SRC);
     if (!THREE.GLTFLoader) await loadScript(GLTF_SRC);
+    if (!THREE.DRACOLoader) await loadScript(DRACO_SRC);
     if (!THREE.OrbitControls) await loadScript(ORBIT_SRC);
   }
   function el(tag, css, text) {
@@ -51,7 +61,7 @@
     document.body.appendChild(overlay);
     var renderer = null, raf = null, quiz = null, mode = "view", meshes = [], model = null;
     var stage = el("div", "width:100%;height:380px;background:#020a12;border:1px solid #1d3042;border-radius:12px;position:relative;overflow:hidden");
-    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0", "3D model yuklanmoqda...");
+    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0;word-break:break-all", "3D model yuklanmoqda...");
     var partsBox = el("div", "max-height:150px;overflow:auto;border:1px solid #1d3042;border-radius:10px;padding:6px;font-size:12px;margin-top:6px");
     var quizLine = el("div", "font-size:15px;font-weight:700;margin:8px 0;color:#f6c85f");
     var score = el("div", "font-size:13px;color:#8fa3b5");
@@ -102,6 +112,11 @@
       raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
 
       var loader = new THREE.GLTFLoader();
+      if (THREE.DRACOLoader) {
+        var dracoLoader = new THREE.DRACOLoader();
+        dracoLoader.setDecoderPath(DRACO_DECODER);
+        loader.setDRACOLoader(dracoLoader);
+      }
       loader.setCrossOrigin("anonymous");
       loader.load(finalUrl, function (gltf) {
         model = gltf.scene;
@@ -124,8 +139,9 @@
           var pct = Math.round((xhr.loaded / xhr.total) * 100);
           status.textContent = "Model yuklanmoqda: " + pct + "%";
         }
-      }, function () {
-        status.textContent = "Model yuklanmadi. Supabase Storage ruxsati yoki internet ulanishini tekshiring.";
+      }, function (err) {
+        var detail = (err && err.message) ? err.message : String(err || "Noma'lum xato");
+        status.textContent = "Yuklanmadi (" + finalUrl + "): " + detail;
       });
 
       function animate() { raf = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
