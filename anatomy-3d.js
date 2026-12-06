@@ -2,7 +2,7 @@
   var THREE_SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var GLTF_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
   var DRACO_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js";
-  var DRACO_DECODER = "https://www.gstatic.com/draco/versioned/decoders/1.4.1/";
+  var DRACO_DECODER = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/";
   var ORBIT_SRC = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js";
   var SUPABASE_MODELS_BASE = "https://dbkxgbeisgyjilflkneq.supabase.co/storage/v1/object/public/models/";
   var Quiz = window.MedGenAnatomyQuiz;
@@ -34,12 +34,14 @@
       document.head.appendChild(s);
     });
   }
+
   async function ensureThree() {
     if (!window.THREE) await loadScript(THREE_SRC);
     if (!THREE.GLTFLoader) await loadScript(GLTF_SRC);
     if (!THREE.DRACOLoader) await loadScript(DRACO_SRC);
     if (!THREE.OrbitControls) await loadScript(ORBIT_SRC);
   }
+
   function el(tag, css, text) {
     var n = document.createElement(tag);
     (css || "").split(";").forEach(function (d) {
@@ -49,6 +51,21 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
+
+  function readGlbExtensions(buffer) {
+    try {
+      var view = new DataView(buffer);
+      if (view.byteLength < 20 || view.getUint32(0, true) !== 0x46546C67) return [];
+      var jsonLen = view.getUint32(12, true);
+      var jsonBytes = new Uint8Array(buffer, 20, Math.min(jsonLen, buffer.byteLength - 20));
+      var jsonText = new TextDecoder("utf-8").decode(jsonBytes);
+      var meta = JSON.parse(jsonText);
+      return meta.extensionsRequired || meta.extensionsUsed || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   var CARD = "background:#0d1a26;color:#e8f0f6;border:1px solid #24394d;border-radius:18px;padding:14px;width:min(96vw,760px);max-height:94vh;overflow:auto;font-family:system-ui,sans-serif";
   var BTN = "padding:9px 13px;border:0;border-radius:10px;background:#56dcc0;color:#06231d;font-weight:700;font-size:13px;margin:4px 4px 4px 0";
   var BTN2 = "padding:8px 12px;border:1px solid #24394d;border-radius:10px;background:#13222f;color:#cfe0ec;font-size:13px;margin:4px 4px 4px 0";
@@ -59,9 +76,9 @@
     var card = el("div", CARD);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
-    var renderer = null, raf = null, quiz = null, mode = "view", meshes = [], model = null;
+    var renderer = null, raf = null, quiz = null, mode = "view", meshes = [], model = null, dracoLoader = null;
     var stage = el("div", "width:100%;height:380px;background:#020a12;border:1px solid #1d3042;border-radius:12px;position:relative;overflow:hidden");
-    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0;word-break:break-all", "3D model yuklanmoqda...");
+    var status = el("div", "font-size:13px;color:#8fa3b5;margin:8px 0;word-break:break-all", "3D kutubxona yuklanmoqda...");
     var partsBox = el("div", "max-height:150px;overflow:auto;border:1px solid #1d3042;border-radius:10px;padding:6px;font-size:12px;margin-top:6px");
     var quizLine = el("div", "font-size:15px;font-weight:700;margin:8px 0;color:#f6c85f");
     var score = el("div", "font-size:13px;color:#8fa3b5");
@@ -71,7 +88,14 @@
     var row = el("div", "display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px");
     var opacity = document.createElement("input"); opacity.type = "range"; opacity.min = "0.1"; opacity.max = "1"; opacity.step = "0.05"; opacity.value = "1";
     opacity.style.cssText = "width:150px";
-    opacity.oninput = function () { meshes.forEach(function (m) { m.material.opacity = Number(opacity.value); m.material.transparent = Number(opacity.value) < 1; m.material.needsUpdate = true; }); };
+    opacity.oninput = function () {
+      meshes.forEach(function (m) {
+        if (!m.material) return;
+        m.material.opacity = Number(opacity.value);
+        m.material.transparent = Number(opacity.value) < 1;
+        m.material.needsUpdate = true;
+      });
+    };
     row.appendChild(el("span", "font-size:13px", "Shaffoflik:")); row.appendChild(opacity);
     var quizBtn = el("button", BTN, "O'yin: toping va bosing"); row.appendChild(quizBtn);
     var resetBtn = el("button", BTN2, "Kamerani qayta o'rnatish"); row.appendChild(resetBtn);
@@ -82,10 +106,12 @@
     var close = el("button", BTN2 + ";width:100%;margin-top:10px", "Yopish");
     card.appendChild(close);
 
-    var camera, controls, scene, raycaster = null, mouse = null;
+    var camera, controls, scene, raycaster = null, mouse = null, disposed = false;
     var dispose = function () {
+      disposed = true;
       if (raf) cancelAnimationFrame(raf);
-      if (renderer) { renderer.dispose(); }
+      if (dracoLoader) { try { dracoLoader.dispose(); } catch (e) {} }
+      if (renderer) { try { renderer.dispose(); } catch (e) {} }
       overlay.remove();
     };
     close.onclick = dispose;
@@ -97,6 +123,7 @@
     }
 
     ensureThree().then(function () {
+      if (disposed) return;
       var w = stage.clientWidth || 600, h = stage.clientHeight || 380;
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -111,47 +138,90 @@
       var dl2 = new THREE.DirectionalLight(0xffffff, 0.4); dl2.position.set(-2, -1, -2); scene.add(dl2);
       raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
 
-      var loader = new THREE.GLTFLoader();
-      if (THREE.DRACOLoader) {
-        var dracoLoader = new THREE.DRACOLoader();
-        dracoLoader.setDecoderPath(DRACO_DECODER);
-        loader.setDRACOLoader(dracoLoader);
+      function animate() {
+        if (disposed) return;
+        raf = requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
       }
-      loader.setCrossOrigin("anonymous");
-      loader.load(finalUrl, function (gltf) {
-        model = gltf.scene;
-        scene.add(model);
-        model.traverse(function (o) {
-          if (o.isMesh) {
-            o.material = Array.isArray(o.material) ? o.material[0].clone() : o.material.clone();
-            o.userData.partName = (o.name && o.name.trim()) || (o.parent && o.parent.name) || "";
-            meshes.push(o);
-          }
-        });
-        var box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-        controls.target.copy(center);
-        camera.position.set(center.x, center.y + size.y * 0.1, center.z + Math.max(size.x, size.y, size.z) * 1.6);
-        camera.near = Math.max(size.length() / 1000, 0.01); camera.far = size.length() * 10; camera.updateProjectionMatrix();
-        buildParts();
-        status.textContent = "Modelda " + meshes.length + " ta qism yuklandi. Aylantirish: barmoq / sichqoncha. Qismni bosib nomini ko'ring.";
-      }, function (xhr) {
-        if (xhr && xhr.total) {
-          var pct = Math.round((xhr.loaded / xhr.total) * 100);
-          status.textContent = "Model yuklanmoqda: " + pct + "%";
-        }
-      }, function (err) {
-        var detail = (err && err.message) ? err.message : String(err || "Noma'lum xato");
-        status.textContent = "Yuklanmadi (" + finalUrl + "): " + detail;
-      });
-
-      function animate() { raf = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
       animate();
       renderer.domElement.addEventListener("pointerdown", onPick);
-    }).catch(function (e) { status.textContent = e.message; });
+
+      status.textContent = "Model fayli yuklab olinmoqda...";
+      return fetch(finalUrl, { mode: "cors" }).then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status + " (" + finalUrl + ")");
+        return resp.arrayBuffer();
+      }).then(function (buffer) {
+        if (disposed) return;
+        var exts = readGlbExtensions(buffer);
+        status.textContent = "3D geometriya ochilmoqda (" + (buffer.byteLength / 1048576).toFixed(2) + " MB)...";
+
+        var loader = new THREE.GLTFLoader();
+        if (THREE.DRACOLoader) {
+          dracoLoader = new THREE.DRACOLoader();
+          dracoLoader.setDecoderPath(DRACO_DECODER);
+          dracoLoader.setDecoderConfig({ type: "js" });
+          loader.setDRACOLoader(dracoLoader);
+        }
+
+        var parseDone = false;
+        var watchdog = setTimeout(function () {
+          if (!parseDone && !disposed) {
+            status.textContent = "Modelni ochish cho'zilib ketdi. Format: " + (exts.length ? exts.join(", ") : "oddiy GLB");
+          }
+        }, 15000);
+
+        loader.parse(buffer, "", function (gltf) {
+          parseDone = true;
+          clearTimeout(watchdog);
+          if (disposed) return;
+          try {
+            model = gltf.scene;
+            scene.add(model);
+            model.traverse(function (o) {
+              if (o.isMesh) {
+                if (o.material) {
+                  o.material = Array.isArray(o.material) ? o.material[0].clone() : o.material.clone();
+                } else {
+                  o.material = new THREE.MeshStandardMaterial({ color: 0xeae2d0 });
+                }
+                o.userData.partName = (o.name && o.name.trim()) || (o.parent && o.parent.name) || "Qism";
+                meshes.push(o);
+              }
+            });
+            var box = new THREE.Box3().setFromObject(model);
+            var size = box.getSize(new THREE.Vector3());
+            var center = box.getCenter(new THREE.Vector3());
+            var maxDim = Math.max(size.x, size.y, size.z) || 1;
+            controls.target.copy(center);
+            camera.position.set(center.x, center.y + size.y * 0.1, center.z + maxDim * 1.6);
+            camera.near = Math.max(maxDim / 1000, 0.01);
+            camera.far = maxDim * 20;
+            camera.updateProjectionMatrix();
+            controls.update();
+            buildParts();
+            status.textContent = "Modelda " + meshes.length + " ta qism yuklandi. Aylantirish: barmoq / sichqoncha. Qismni bosib nomini ko'ring.";
+          } catch (renderErr) {
+            status.textContent = "Sahna chizishda xato: " + (renderErr && renderErr.message ? renderErr.message : String(renderErr));
+          }
+        }, function (parseErr) {
+          parseDone = true;
+          clearTimeout(watchdog);
+          if (disposed) return;
+          var msg = (parseErr && parseErr.message) ? parseErr.message : String(parseErr || "Noma'lum xato");
+          status.textContent = "GLB ochilmadi (" + (exts.length ? exts.join(", ") : "standart") + "): " + msg;
+        });
+      });
+    }).catch(function (e) {
+      if (!disposed) status.textContent = "Xato: " + (e && e.message ? e.message : String(e));
+    });
 
     function buildParts() {
       partsBox.innerHTML = "";
-      var names = Quiz ? Quiz.uniqueNames(meshes.map(function (m) { return m.userData.partName; })) : Array.from(new Set(meshes.map(function (m) { return m.userData.partName; }).filter(Boolean)));
+      var rawNames = meshes.map(function (m) { return m.userData.partName; });
+      var names = (Quiz && typeof Quiz.uniqueNames === "function")
+        ? Quiz.uniqueNames(rawNames)
+        : Array.from(new Set(rawNames.filter(Boolean)));
       names.forEach(function (name) {
         var lab = el("label", "display:flex;gap:6px;align-items:center;padding:2px 4px;cursor:pointer");
         lab.dataset.name = name.toLowerCase();
